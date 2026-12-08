@@ -45,66 +45,23 @@ body { display: flex; flex-direction: column; }
     position: relative; flex: 1; min-height: 0; width: 100%;
     overflow: hidden; background: var(--bg);
 }
-#highlight, #editor {
+#editor {
     position: absolute; inset: 0; width: 100%; height: 100%;
     margin: 0; padding: 18px 20px 70px;
     border: 0; outline: 0; resize: none;
+    overflow: auto;
+    background: transparent;
+    color: var(--text);
+    caret-color: var(--text);
     font-family: "hackgen", "Cascadia Code", "Consolas", monospace;
     font-size: var(--editor-size); font-weight: 400;
     line-height: var(--editor-line); letter-spacing: 0;
     tab-size: 4; -moz-tab-size: 4;
     white-space: pre-wrap; overflow-wrap: break-word;
     word-break: normal; font-variant-ligatures: none;
-}
-#highlight {
-    overflow: auto;
-    pointer-events: none;
-    color: var(--text);
-    scrollbar-width: none;
-    background: transparent;
-}
-#highlight::-webkit-scrollbar { display: none}
-#editor {
-    overflow: auto;
-    background: transparent;
-    color: transparent;
-    -webkit-text-fill-color: transparent;
-    caret-color: var(--text);
-    selection-background-color: rgba(105, 155, 225, .35);
-    z-index: 2;
     -webkit-tap-highlight-color: transparent;
-    pasding-bottom: 90px;
 }
-#editor::selection { background: rgba(105, 155, 225, .35)}
-#editor::placeholder { color: transparent}
-#highlight code { font: inherit}
-.tok-comment {
-    color: #697586;
-    font-style: italic
-}
-.tok-string { color: #b6d99b}
-.tok-number { color: #e7b879}
-.tok-keyword { color: #c5a5ff}
-.tok-function { color: #ff80ff}
-.tok-let { color: #9196ff}
-.tok-type { color: #69c9d2}
-.tok-letant { color: #e8ad76}
-.tok-operator { color: #aab5c6}
-.tok-var {
-    color: #ff1744;
-    font-weight: 900;
-    text-shadow: 0 0 7px rgba(255, 23, 68, .68);
-    background: rgba(255, 23, 68, .13);
-    border-radius: 3px;
-    /*animation: Ikillyou 0.5s;*/
-}
-.bracket-match {
-    color: #fff !important;
-    background: rgba(255, 190, 80, .28);
-    outline: 1px solid rgba(255, 190, 80, .92);
-    border-radius: 3px;
-    font-weight: 800;
-}
+#editor::selection { background: rgba(105, 155, 225, .35); }
 #gestureMenu {
     position: fixed;
     z-index: 50;
@@ -158,7 +115,13 @@ body { display: flex; flex-direction: column; }
     border-radius: 13px;
 }
 #newModal {
-    width: min(440px, 100%); padding: 22px;
+    width: min(440px, 100%);
+    padding: 22px;
+    position: fixed;
+    left: 50%;
+    top: 5%;
+    transform: translateX(-50%);
+    z-index: 4;
 }
 #newModalTitle { font-size: 14px; color: #dce6f4; margin-bottom: 13px; }
 #newPageName {
@@ -264,7 +227,7 @@ body { display: flex; flex-direction: column; }
 .warningButton:active { transform:scale(.97); }
 @media (max-width: 600px) {
     #topbar { height: 38px; min-height: 38px; padding: 0 11px; }
-    #highlight, #editor { padding: 14px 13px 55px; font-size: 13px; }
+    #editor { padding: 14px 13px 55px; font-size: 13px; }
     #listModal { width: 88vw; height: 72vh; }
     #gestureMenu { width: 144px; height: 144px; }
     .gestureButton { width: 46px; height: 46px; }
@@ -280,7 +243,6 @@ body { display: flex; flex-direction: column; }
     <div id="pageName" title="クリックで .txt をダウンロード">untitled.js</div>
 </header>
 <main id="editorWrap">
-    <pre id="highlight" aria-hidden="true"><code></code></pre>
     <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="コードエディタ"></textarea>
 </main>
 
@@ -320,8 +282,6 @@ body { display: flex; flex-direction: column; }
 document.addEventListener("DOMContentLoaded", () => {
     let STORAGE_KEY = "quick-code-pad.pages.v1";
     let editor = document.getElementById("editor");
-    let highlight = document.getElementById("highlight");
-    let highlightCode = highlight.querySelector("code");
     let pageName = document.getElementById("pageName");
     let gestureMenu = document.getElementById("gestureMenu");
     let modalLayer = document.getElementById("modalLayer");
@@ -362,59 +322,13 @@ document.addEventListener("DOMContentLoaded", () => {
         await refMemo.child(memoKey(name)).set({ name, content, updatedAt: Date.now() });
     };
 
-    // 独立した識別子だけに適用する色データ。
-    // var は専用スタイルで強く目立たせる。
-    let keywordColors = {
-        "function": "#ff80ff", "let": "#8080ff", "let": "#9d91ff",
-        "return": "#ff9bce", "if": "#8fc6ff", "else": "#8fc6ff",
-        "switch": "#8fc6ff", "case": "#8fc6ff", "break": "#8fc6ff",
-        "continue": "#8fc6ff", "for": "#8fc6ff", "while": "#8fc6ff",
-        "do": "#8fc6ff", "try": "#8fc6ff", "catch": "#8fc6ff",
-        "finally": "#8fc6ff", "throw": "#ff9bce", "new": "#ffbd82",
-        "this": "#f2c879", "super": "#f2c879", "class": "#74d4d2",
-        "extends": "#74d4d2", "implements": "#74d4d2", "interface": "#74d4d2",
-        "package": "#74d4d2", "import": "#74d4d2", "export": "#74d4d2",
-        "default": "#74d4d2", "public": "#74d4d2", "private": "#74d4d2",
-        "protected": "#74d4d2", "static": "#74d4d2", "final": "#74d4d2",
-        "void": "#74d4d2", "int": "#74d4d2", "long": "#74d4d2",
-        "short": "#74d4d2", "byte": "#74d4d2", "float": "#74d4d2",
-        "double": "#74d4d2", "char": "#74d4d2", "boolean": "#74d4d2",
-        "String": "#74d4d2", "var": "#ff1744", "instanceof": "#74d4d2",
-        "throws": "#74d4d2", "throw": "#ff9bce", "null": "#e6a6a6",
-        "undefined": "#e6a6a6", "true": "#e6a6a6", "false": "#e6a6a6",
-        "this": "#f2c879", "super": "#f2c879", "static": "#74d4d2",
-        "abstract": "#74d4d2", "synchronized": "#74d4d2", "volatile": "#74d4d2",
-        "transient": "#74d4d2", "native": "#74d4d2", "assert": "#8fc6ff",
-        "enum": "#74d4d2", "record": "#74d4d2", "yield": "#8fc6ff",
-        "await": "#8fc6ff", "async": "#8fc6ff", "of": "#8fc6ff",
-        "in": "#8fc6ff", "typeof": "#8fc6ff", "delete": "#8fc6ff",
-        "void": "#74d4d2", "instanceof": "#74d4d2", "let": "#8080ff"
-    };
-
-    let jsKeywords = new Set([
-        "function", "let", "let", "var", "return", "if", "else", "switch", "case",
-        "break", "continue", "for", "while", "do", "try", "catch", "finally", "throw",
-        "new", "this", "super", "class", "extends", "import", "export", "default",
-        "null", "undefined", "true", "false", "async", "await", "of", "in", "typeof",
-        "delete", "void", "instanceof", "yield", "get", "set", "static"
-    ]);
-    let javaKeywords = new Set([
-        "abstract", "assert", "boolean", "break", "byte", "case", "catch", "char", "class",
-        "let", "continue", "default", "do", "double", "else", "enum", "extends", "final",
-        "finally", "float", "for", "if", "implements", "import", "instanceof", "int", "interface",
-        "long", "native", "new", "package", "private", "protected", "public", "return", "short",
-        "static", "strictfp", "super", "switch", "synchronized", "this", "throw", "throws",
-        "transient", "try", "void", "volatile", "while", "var", "true", "false", "null",
-        "record", "sealed", "permits", "non-sealed", "yield", "String"
-    ]);
     let bracketPairs = { "(": ")", "[": "]", "{": "}", "<": ">" };
-    let closingToOpening = { ")": "(", "]": "[", "}": "{", ">": "<" };
+
 
     let pages = [];
     let activePageId = null;
     let historyByPage = new Map();
     let menuTimer = null;
-    let savedScrollTop = 0;
     let lastRightClick = null;
 
     let escapeHtml = (value) => value.replace(/[&<>"']/g, ch => ({
@@ -453,10 +367,10 @@ document.addEventListener("DOMContentLoaded", () => {
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     };
 
-    let getLexicalInfo = (source, language) => {
+    let getIgnoredPositions = (source, language) => {
         let ignored = new Uint8Array(source.length);
-        let tokens = [];
         let i = 0;
+
         while (i < source.length) {
             let start = i;
             let ch = source[i];
@@ -465,143 +379,33 @@ document.addEventListener("DOMContentLoaded", () => {
             if (ch === "/" && next === "/") {
                 i += 2;
                 while (i < source.length && source[i] !== "\n") i++;
-                for (let j = start; j < i; j++) ignored[j] = 1;
-                tokens.push({ start, end: i, type: "comment" });
-                continue;
-            }
-            if (ch === "/" && next === "*") {
+            } else if (ch === "/" && next === "*") {
                 i += 2;
                 while (i < source.length && !(source[i] === "*" && source[i + 1] === "/")) i++;
                 if (i < source.length) i = Math.min(source.length, i + 2);
-                for (let j = start; j < i; j++) ignored[j] = 1;
-                tokens.push({ start, end: i, type: "comment" });
-                continue;
-            }
-            if (ch === "\"" || ch === "'" || (language === "javascript" && ch === "`")) {
+            } else if (ch === "\"" || ch === "'" || (language === "javascript" && ch === "`")) {
                 let quote = ch;
                 i++;
                 while (i < source.length) {
-                    if (source[i] === "\\") { i = Math.min(source.length, i + 2); continue; }
-                    if (source[i] === quote) { i++; break; }
-                    i++;
-                }
-                for (let j = start; j < i; j++) ignored[j] = 1;
-                tokens.push({ start, end: i, type: "string" });
-                continue;
-            }
-            if (/\d/.test(ch) && (i === 0 || !/[\w$]/.test(source[i - 1]))) {
-                i++;
-                while (i < source.length && /[\w.]/.test(source[i])) i++;
-                tokens.push({ start, end: i, type: "number" });
-                continue;
-            }
-            if (/[A-Za-z_$]/.test(ch)) {
-                i++;
-                while (i < source.length && /[A-Za-z0-9_$]/.test(source[i])) i++;
-                let word = source.slice(start, i);
-                let keywordSet = language === "java" ? javaKeywords : jsKeywords;
-                if (keywordSet.has(word)) {
-                    let type = "keyword";
-                    if (word === "var") type = "var";
-                    else if (word === "function") type = "function";
-                    else if (word === "let" || word === "let") type = "let";
-                    else if (["class", "interface", "public", "private", "protected", "static", "void", "int", "long", "short", "byte", "float", "double", "char", "boolean", "String", "extends", "implements", "package", "import", "new", "final", "abstract", "enum", "record"].includes(word)) type = "type";
-                    else if (["true", "false", "null", "undefined"].includes(word)) type = "letant";
-                    tokens.push({ start, end: i, type, word });
-                }
-                continue;
-            }
-            i++;
-        }
-
-        let pairMap = new Map();
-        let stack = [];
-        for (let p = 0; p < source.length; p++) {
-            if (ignored[p]) continue;
-            let char = source[p];
-            if (bracketPairs[char]) {
-                stack.push({ char, index: p });
-            } else if (closingToOpening[char]) {
-                let expected = closingToOpening[char];
-                for (let s = stack.length - 1; s >= 0; s--) {
-                    if (stack[s].char === expected) {
-                        let open = stack[s];
-                        stack.length = s;
-                        pairMap.set(open.index, p);
-                        pairMap.set(p, open.index);
+                    if (source[i] === "\\") {
+                        i = Math.min(source.length, i + 2);
+                        continue;
+                    }
+                    if (source[i] === quote) {
+                        i++;
                         break;
                     }
+                    i++;
                 }
-            }
-        }
-        return { ignored, tokens, pairMap };
-    };
-
-    let renderHighlighted = () => {
-        let source = editor.value;
-        let language = getLanguage(getActivePage()?.name || "untitled.js");
-        let lexical = getLexicalInfo(source, language);
-        let cursor = editor.selectionStart;
-        let candidates = [cursor - 1, cursor];
-        let matched = null;
-        for (let candidate of candidates) {
-            if (lexical.pairMap.has(candidate)) {
-                matched = [candidate, lexical.pairMap.get(candidate)];
-                break;
-            }
-        }
-        let matchSet = new Set(matched || []);
-        let tokenByStart = new Map(lexical.tokens.map(token => [token.start, token]));
-        let html = "";
-        let pos = 0;
-        let appendPlain = (from, to) => {
-            if (to <= from) return;
-            let chunk = "";
-            for (let p = from; p < to; p++) {
-                let escaped = escapeHtml(source[p]);
-                if (matchSet.has(p)) chunk += `<span class="bracket-match">${escaped}</span>`;
-                else chunk += escaped;
-            }
-            html += chunk;
-        };
-        while (pos < source.length) {
-            let token = tokenByStart.get(pos);
-            if (!token) { appendPlain(pos, pos + 1); pos++; continue; }
-            let text = source.slice(token.start, token.end);
-            let escaped = escapeHtml(text);
-            let style = "";
-            if (token.type === "comment") style = "tok-comment";
-            else if (token.type === "string") style = "tok-string";
-            else if (token.type === "number") style = "tok-number";
-            else if (token.type === "var") style = "tok-var";
-            else if (token.type === "function") style = "tok-function";
-            else if (token.type === "let") style = "tok-let";
-            else if (token.type === "type") style = "tok-type";
-            else if (token.type === "letant") style = "tok-letant";
-            else style = "tok-keyword";
-
-            let mappedColor = keywordColors[token.word];
-            let colorStyle = mappedColor ? ` style="color:${mappedColor}"` : "";
-            if (!matchSet.size || (token.end - token.start > 1 && !Array.from(matchSet).some(index => index >= token.start && index < token.end))) {
-                html += `<span class="${style}"${colorStyle}>${escaped}</span>`;
             } else {
-                for (let p = token.start; p < token.end; p++) {
-                    let charHtml = escapeHtml(source[p]);
-                    html += matchSet.has(p)
-                        ? `<span class="bracket-match">${charHtml}</span>`
-                        : `<span class="${style}"${colorStyle}>${charHtml}</span>`;
-                }
+                i++;
+                continue;
             }
-            pos = token.end;
-        }
-        if (source.endsWith("\n")) html += " ";
-        highlightCode.innerHTML = html;
-        syncScroll();
-    };
 
-    let syncScroll = () => {
-        highlight.scrollTop = editor.scrollTop;
-        highlight.scrollLeft = editor.scrollLeft;
+            ignored.fill(1, start, i);
+        }
+
+        return ignored;
     };
 
     let initializeHistory = (page) => {
@@ -638,7 +442,6 @@ document.addEventListener("DOMContentLoaded", () => {
         editor.value = state.value;
         editor.setSelectionRange(state.start, state.end);
         updatePageFromEditor(false);
-        renderHighlighted();
     };
 
     let updatePageFromEditor = (addHistory = true) => {
@@ -797,7 +600,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     activePageId = pages[0].id;
                     editor.value = pages[0].content || "";
                     updatePageTitle();
-                    renderHighlighted();
                 }
                 saveAll();
                 renderList();
@@ -836,7 +638,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     if (page.id === activePageId) {
                         editor.value = remoteText;
                         initializeHistory(page);
-                        renderHighlighted();
                     }
                     saveAll();
                     renderList();
@@ -878,7 +679,6 @@ document.addEventListener("DOMContentLoaded", () => {
         editor.value = page.content || "";
         updatePageTitle();
         if (!historyByPage.has(page.id)) initializeHistory(page);
-        renderHighlighted();
         saveAll();
     };
 
@@ -896,7 +696,6 @@ document.addEventListener("DOMContentLoaded", () => {
         editor.value = "";
         initializeHistory(page);
         updatePageTitle();
-        renderHighlighted();
         saveAll();
         editor.focus();
     };
@@ -962,39 +761,29 @@ document.addEventListener("DOMContentLoaded", () => {
         let indent = getLineIndent(value.slice(lineStart, lineEnd));
         let lastNonSpace = linePrefix.trimEnd().slice(-1);
         let closing = bracketPairs[lastNonSpace];
-        let isOpen = Boolean(closing);
         let nextNonSpace = restOfLine.match(/^[\t ]*(.)/);
         let nextChar = nextNonSpace ? nextNonSpace[1] : "";
-        let alreadyClosed = isOpen && nextChar === closing;
+        let alreadyClosed = Boolean(closing) && nextChar === closing;
         let baseIndent = "\t".repeat(indent);
-        let innerIndent = "\t".repeat(indent + (isOpen ? 1 : 0));
         let insertion;
         let caretOffset;
 
-        if (isOpen && !alreadyClosed) {
-            insertion = `\n${innerIndent}\n${baseIndent}${closing}`;
-            caretOffset = 1 + innerIndent.length;
-        } else if (isOpen && alreadyClosed) {
+        if (alreadyClosed) {
+            let innerIndent = "\t".repeat(indent + 1);
             let skippedWhitespace = nextNonSpace[0].slice(0, -1);
             insertion = `\n${innerIndent}\n${baseIndent}`;
             caretOffset = 1 + innerIndent.length;
-            // 既存の閉じ括弧の前に、閉じ括弧用の行を作る。
             let replaceEnd = start + skippedWhitespace.length;
             editor.setRangeText(insertion, start, replaceEnd, "start");
-            editor.setSelectionRange(start + caretOffset, start + caretOffset);
-            updatePageFromEditor();
-            renderHighlighted();
-            return;
         } else {
             insertion = `\n${baseIndent}`;
             caretOffset = insertion.length;
+            editor.setRangeText(insertion, start, end, "start");
         }
 
-        editor.setRangeText(insertion, start, end, "start");
         let caret = start + caretOffset;
         editor.setSelectionRange(caret, caret);
         updatePageFromEditor();
-        renderHighlighted();
     };
 
     let handleAutoPair = (event) => {
@@ -1005,10 +794,10 @@ document.addEventListener("DOMContentLoaded", () => {
         let end = editor.selectionEnd;
         let value = editor.value;
         let language = getLanguage(getActivePage()?.name || "");
-        let lexical = getLexicalInfo(value, language);
+        let ignored = getIgnoredPositions(value, language);
         // 文字列・コメント内では括弧補完しない。
-        if (start > 0 && lexical.ignored[start - 1]) return false;
-        if (lexical.ignored[start]) return false;
+        if (start > 0 && ignored[start - 1]) return false;
+        if (ignored[start]) return false;
         event.preventDefault();
         if (start === end && value[start] === close) {
             editor.setSelectionRange(start + 1, start + 1);
@@ -1017,7 +806,6 @@ document.addEventListener("DOMContentLoaded", () => {
             editor.setSelectionRange(start + 1, start + 1);
         }
         updatePageFromEditor();
-        renderHighlighted();
         return true;
     };
 
@@ -1047,17 +835,11 @@ document.addEventListener("DOMContentLoaded", () => {
     let initialPage = getActivePage();
     editor.value = initialPage.content || "";
     updatePageTitle();
-    renderHighlighted();
     saveAll();
 
     editor.addEventListener("input", () => {
         updatePageFromEditor();
-        renderHighlighted();
     });
-    editor.addEventListener("scroll", syncScroll, { passive: true });
-    editor.addEventListener("click", renderHighlighted);
-    editor.addEventListener("keyup", renderHighlighted);
-    editor.addEventListener("select", renderHighlighted);
 
     editor.addEventListener("keydown", event => {
         let key = event.key.toLowerCase();
@@ -1093,7 +875,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 editor.setRangeText(adjusted, from, stop, "select");
             }
             updatePageFromEditor();
-            renderHighlighted();
             return;
         }
         if (["(", "[", "{", "<"].includes(event.key)) {
@@ -1123,7 +904,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (event.key === "Escape") closeModal();
     });
     modalLayer.addEventListener("click", event => {
-        if (event.target === modalLayer && warningModal.classList.has("hide") ) closeModal();
+        if (event.target === modalLayer && warningModal.classList.contains("hide") ) closeModal();
     });
 
     // 2本指で同時にタップする操作を2回行うと、2点の中間に十字メニューを出す。
@@ -1218,7 +999,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.addEventListener("keydown", event => {
         if (event.key === "Escape") {
             closeGestureMenu();
-            if (modalLayer.classList.contains("open") && warningModal.classList.has("hide") ) closeModal();
+            if (modalLayer.classList.contains("open") && warningModal.classList.contains("hide") ) closeModal();
         }
     });
 

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <script>
+        let walD = document.geeElementById("wallen");
+        let walC = {
+            mount:[],
+            trash:[],
+            hand:[]
+        }
+        let walF = {};
+
+        class Hai{
+            constructor(type, zi, su = 0){
+                this.type = type;
+            }
+        }
+
+        walF.reset = () => {
+            //clear
+            walC["mount"].length = 0;
+            walC["trash"].length = 0;
+            walC["hand"].length = 0;
+            
+            //mount
+            const sus = ["馬", "丸", "棒"];
+            const jis = ["白", "発", "中", "北", "東", "西", "南"];
+            for(let i0=0; i0<4; i++){
+                for(let su of zis){
+                    for(let i=1; i<=9; i++){
+                        let hai = `${i}_${su}`;
+                        walC["mount"].push(text);
+                    }
+                }
+                for(let ji of jis){
+                    walC["mount"].push(zi);
+                }
+            }
+        }
+        walF.hanbetsu = (text) => {
+            if(typeof text != "string") return false;
+            let head = text.slice(0, 1);
+            let optional = +head;
+            if(typeof optional == "number") return "数";
+            else return "字";
+        }
+    </script>
+</body>
+</html>
