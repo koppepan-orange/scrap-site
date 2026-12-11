@@ -1011,7 +1011,7 @@ async function attack(who, ares, voi, tri, aim, data = {}){
 
         // 攻撃側の aim と 防御側の dod を加味して最終命中率をだす
         let atare = (aim+who.aim) - are.dod;
-        console.log(`命中率は${atare}%だかんね？？？？`)
+        // console.log(`命中率:${atare}%だかんね？？？？`)
         if(!hit(atare)){
             console.log(`[attack] ${who.name}の攻撃は外れた！(最終命中率: ${atare}%)`);
             tobiText(are.div, "miss", {back: "#b2b2b2"});
@@ -1111,7 +1111,7 @@ async function attack(who, ares, voi, tri, aim, data = {}){
 
         // さあ
         // console.log(atk, def)
-        let dmg = Math.max(atk - def , 1);
+        let dmg = Math.ceil(Math.max(atk-def , 1));
         
         let add = atker["add"];
         let cut = defer["cut"];
@@ -2156,7 +2156,7 @@ gamC.forC.btD.addEventListener('click', gamC.forF.bt);
 gamC.forF.start = async() => {
     if(gamC.forC.ing || gamC.forC.wait) return 1;
 
-    gamC.forC.rate = 1.0;
+    gamC.forC.rate = 0.3;
     gamC.forC.took = 0;
     gamC.forC.timer = new Timer(0, 1, 1);
 

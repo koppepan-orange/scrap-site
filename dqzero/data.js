@@ -1706,7 +1706,7 @@ let Charas = [
         // ps:'highsol',
 
         ps:{
-            name:"ハイリスクにはハイなリターンを",
+            name:"ハイなリスクにはハイなリターンを",
             efs:{
                 "attack_pre":{
                     func:(who, are, data = {} , buff)=>{
@@ -1994,7 +1994,7 @@ const Acts = [
 
             let aim = this.aim;
             let voi = 300;
-            if(who.data.ps && who.data.ps.name == "ハイリスクにはハイなリターンを"){
+            if(who.data.ps && who.data.ps.name == "ハイなリスクにはハイなリターンを"){
                 aim -= 20;
                 voi *= 3;
             }
