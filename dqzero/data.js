@@ -313,13 +313,13 @@ const Stats = [
 
     {
         name:"aim",
-        desc:"命中率。判定時はhit(aim-dod)をする",
-        bas:95,
+        desc:"命中率ではなく、命中しやすい率。命中率に加算される値",
+        bas:0,
     },
     {
         name:"dod",
         desc:"回避率。判定時はhit(aim-dod)をする",
-        bas:5,
+        bas:0,
     },
 
     {
@@ -1998,8 +1998,6 @@ const Acts = [
                 aim -= 20;
                 voi *= 3;
             }
-            if(who.data.ps.name == 'highsol'){
-            }
 
             if(await attack(who, are, voi, 'ph', aim)) return 1;
 
@@ -3529,7 +3527,6 @@ const Enemies = [
                 func:async function(who){
                     await logText(`${who.name}は粘液を絡ませてきた！`);
                     let are = await selectJodou(who, "are", 'hp', 'high');
-                    console.log(are)
                     await buffAdd(who, are, '頭にくっつくスライム', 1);
                     return 0;
                 }
