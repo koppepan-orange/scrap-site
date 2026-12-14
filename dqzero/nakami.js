@@ -561,7 +561,6 @@ class Human {
         if(cam == 'player'){
             this.lv = 1;
             this.exp = 0;
-            this.sp = 0;
             this.attr = [];
             this.equips = {};
             
