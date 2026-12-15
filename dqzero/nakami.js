@@ -1947,8 +1947,120 @@ function turnNew(code = 0){
 rpgC.shoD = rpgD.querySelector(".shop");
 rpgC.shoC = {
     Ds:{
-        
+        seller: rpgC.shoD.querySelector(".seller"),
+         stand: rpgC.shoD.querySelector(".seller .stand"),
+         dialog: rpgC.shoD.querySelector(".seller .dialog"),
+        grid: rpgC.shoD.querySelector(".grid"),
+        reload: rpgC.shoD.querySelector(".bt.reload"),
+        buy: rpgC.shoD.querySelector(".bt.cow"),
+    },
+    num:8,
+    items: [],
+    genre: "null", //ジャンル
+
+    seller:{
+        dias:{}
     }
+}
+rpgC.shoF = {};
+
+rpgC.shoF.log = (text) => {
+    rpgC.shoC.Ds.dialog.innerText = text;
+}
+rpgC.shoF.serif = (type) => {
+    // enum Type{GREET, TOUCH, THANK, MONEY}
+    let genre = rpgC.shoC.genre;
+    if(!rpgC.shoC.seller.dias[type]) rpgC.shoC.seller.dias[type] = 0;
+    rpgC.shoF.log(Shop.seller[genre].dialog[type][rpgC.shoC.seller.dias[type]]); //きも
+    rpgC.shoC.seller.dias[type] += 1;
+}
+
+rpgC.shoF.reload = () => {
+    rpgC.shoC.Ds.grid.innerHTML = "";
+    rpgC.shoC.items.length = 0;
+
+    let genre = rpgC.shoC.genre;
+    let list0; //非破壊しかしないという誓約をここに
+    switch(genre){
+        case "weapon":
+            list0 = Equips.filter(a => !a.no && a.type == "weapon");
+            break;
+        case "shield":
+            list0 = Equips.filter(a => !a.no && a.type == "shield");
+            break;
+        case "ear":
+            list0 = Equips.filter(a => !a.no && a.type == "ear");
+            break;
+        case "neck":
+            list0 = Equips.filter(a => !a.no && a.type == "neck");
+            break;
+        case "tank":
+            list0 = Equips.filter(a => !a.no && a.type == "tank");
+            break;
+        
+        case "tool":
+            list0 = Tools.filter(a => !a.no);
+            break;
+
+        case "null":
+        default:
+            list0 = [...Equips.filter(a => !a.no), ...Tools.filter(a => !a.no)]; //闇鍋すぎる
+    }
+
+    let list = arrayShuffle(copy(list0));
+    console.log(list.slice(0, rpgC.shoC.num));
+    
+    for(let i=0; i<rpgC.shoC.num; i++){
+        let item;
+        if(list[0]) item = list.shift();
+        else item = {name: "null", price: 0};
+        console.log(item);
+        
+        let img;
+        if(images["icons"] && images["icons"][item.name]) img = images["icons"][item.name].cloneNode(); //←iconを全て作りたくはないので、いずれ炎属性の剣〜とか、そういうアイコンでまとめたいの ...item規格化するか......
+        else img = images["systems"]["error"].cloneNode();
+
+        let name = El("div", "name");
+         name.textContent = item.name;
+        let price = El("div", "price");
+         price.textContent = `Ɍ${item.price}`;
+        let column = El("div", "column", [name, price]); //column
+
+        let div = El("div", "item", [img, column]); //row
+        div.dataset.i = i;
+        div.addEventListener("click", () => rpgC.shoF.buy(div, item));
+        
+        rpgC.shoC.items.push(item);
+        rpgC.shoC.Ds.grid.appendChild(div);
+    }
+    return false;
+}
+rpgC.shoF.change = (genre) => {
+    rpgC.shoC.genre = genre;
+    rpgC.shoF.reload();
+    return false;
+}
+rpgC.shoF.buy = (div, item) => {
+    if(!item) return 0;
+    if(div.classList.contains("bought")) return 0;
+    if(item.name == "null") return 0;
+    if(rimi < item.price){
+        rpgC.shoF.serif("money");
+        return 0;
+    }
+
+    //purchase
+    rpgC.shoF.serif("thank");
+    rimiF.dec(item.price);
+    has.push(item);
+    div.classList.add("bought"); //pp
+
+    return false;
+}
+
+rpgC.shoF.enter = () => {
+    rpgC.shoD.classList.add("show");
+    rpgC.shoF.reload();
 }
 // #endregion
 

@@ -290,22 +290,6 @@ const Stats = [
     },
 
     {
-        name:"pow",
-        desc:"攻撃倍率。主にバフ用",
-        bas:100, //%
-    },
-    {
-        name:"she",
-        desc:"防御倍率。ガチ主にバフ用",
-        bas:100,
-    },
-
-    {
-        name:"add",
-        desc:"atk-defの計算をしたのち、最後にdmgに足される値です",
-        bas:0,
-    },
-    {
         name:"cut",
         desc:"atk-defの計算をしたのち、最後にdmgから引かれる値です",
         bas:0,
@@ -3789,7 +3773,7 @@ const Enemies = [
     }
 ];
 
-let Prefixes = [
+const Prefixes = [
     {
         name:'furious',
         jpnm:'激昂',
@@ -3841,3 +3825,18 @@ let Prefixes = [
         }
     },
 ]
+
+const Shop = {
+    sellers:[
+        {
+            genre:"weapon",
+            name:"瀬廻タケシ", //せわたりたけし。
+            dialogues:{
+                greet:["よぉ、よく来たな。", "あんたか、今日は何か買ってくれるんだろうな？"],
+                thank:"あんがとよ", //購入
+                touch:["なんだ？", "俺の顔になんかついてるか？"],
+                money:"あんた、金はあるのか？", //購入時・お金不足時
+            }
+        }
+    ]
+}
