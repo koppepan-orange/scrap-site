@@ -72,9 +72,9 @@ const findBuff = (name) => findGeneric(Buffs, "Buff", name);
 function findEquips(name, type = 0){
     let arr;
     if(type) arr = Equips.filter(a => a.type == type);
-    else Equips;
+    else arr = Equips;
 
-    let data = arr.find(a => a.name == name || a.jpnm == name);
+    let data = arr.find(a => a.name == name);
      if(data) return data;
     return console.log(`[find] Equipの${type}で、「${name}」っていうものはないらしいです`), 0;
 }
@@ -802,6 +802,7 @@ async function 昔のwuzzat(code, when, who = 0, ares = 0, data = {}){
     if(!code || !when) return 0;
     
     let ske = (who, arr) => {
+        if(!Array.isArray(arr)) arr = Object.values(arr ?? {});
         // [{...}, {...}]
         let id;
         if(typeof who == "object") id = who.id;
@@ -814,7 +815,7 @@ async function 昔のwuzzat(code, when, who = 0, ares = 0, data = {}){
     let pss = Skills.filter(a => a.type == "ps" && (a.when??"chu" == when));
     let eqs0 = [...ske(who, who.equips), ...ares.flatMap(a2 => ske(a2, a2.equips))];
     let eqs = eqs0
-        .flatMap(a => ske(a.kariId, findEquips(a.name, a.type).funks))
+        .flatMap(a => ske(a.kariId, findEquips(a.name, a.type)?.funks ?? []))
         .filter(a => a.type == "ps" && (a.when??"chu" == when));
 
     let cat0 = [...pss, ...eqs];
@@ -1022,9 +1023,9 @@ async function attack(who, ares, voi, tri, aim, data = {}){
         let defer = copy(are); //def * shell + cut + shldef
         
         let wepatk = 0, shldef = 0;
-        let weapon = atker.weapon?.name ?? "none";
+        let weapon = atker.weapon?.name ?? "なし";
          let weaponD = findEquips(weapon, "weapon");
-        let shield = defer.shield?.name ?? "none";
+        let shield = defer.shield?.name ?? "なし";
          let shieldD = findEquips(shield, "shield");
         if(matchTri(tri, weaponD.tri)) wepatk = weaponD.atk;
         if(matchTri(tri, shieldD.tri)) shldef = shieldD.def;
@@ -1037,7 +1038,7 @@ async function attack(who, ares, voi, tri, aim, data = {}){
         for(let whi0 of Object.keys(nisha)){
             let whi = nisha[whi0];
             for(let type of eqlist){
-                let name = whi[type] ?? "none";
+                let name = whi[type] ?? "なし";
                  let data = findEquips(name, type);
                 
                 if(matchTri(tri, data.tri)){
@@ -1635,7 +1636,7 @@ rpgF.acts = async(who, i) => {
 
     let name = who.acts[i];
     let act = findActs(name);
-     if(!act) console.error(`${who.name}のacts[${i}]、${name}はガチ・存在しないらしいっす`);
+     if(!act) return console.error(`${who.name}のacts[${i}]、${name}はガチ・存在しないらしいっす`);
 
     let needmp = act.mp ?? 0;
     if(who.mp < needmp) return tobiText(who.div, "mp is not enough");
@@ -1655,7 +1656,7 @@ rpgF.acts = async(who, i) => {
 rpgF.mags = async(who, i) => {
     let name = who.mags[i];
     let mag = findMags(name);
-     if(!mag) console.error(`${who.name}のmags[${i}]、${name}はガチ・存在しないらしいっす`)
+     if(!mag) return console.error(`${who.name}のmags[${i}]、${name}はガチ・存在しないらしいっす`);
     
     let needmp = mag.mp ?? 0;
     if(who.mp < needmp) return tobiText(who.div, "しかしmpが足りない！");
@@ -1673,13 +1674,13 @@ rpgF.mags = async(who, i) => {
 rpgF.tool = async(who, i) => {
     let name = who.tool[i];
     let tool = findTool(name);
-     if(!tool) console.error(`${who.name}のtool[${i}]、${name}はガチ・存在しないらしいっす`)
+     if(!tool) return console.error(`${who.name}のtool[${i}]、${name}はガチ・存在しないらしいっす`);
 
     if(!has.includes(name)) return tobiText(who.div, `${name} not enough`);
-    
+
     selects(0);
-    let ares = await selectSyudou(1);
-    if(await tool.func(who, ares)) return 1;
+    // 対象選択は道具側のfuncの最初で行う
+    if(await tool.func(who)) return 1;
     
     // なければ
     turnEnd(who);
@@ -1968,10 +1969,15 @@ rpgC.shoF.log = (text) => {
     rpgC.shoC.Ds.dialog.innerText = text;
 }
 rpgC.shoF.serif = (type) => {
-    // enum Type{GREET, TOUCH, THANK, MONEY}
+    // type: greet / touch / thank / money
     let genre = rpgC.shoC.genre;
+    let seller = Shop.sellers.find(a => a.genre == genre) ?? Shop.sellers[0];
+    if(!seller) return 0;
+    let arr = seller.dialogues[type];
+    if(!arr || !arr.length) return 0;
     if(!rpgC.shoC.seller.dias[type]) rpgC.shoC.seller.dias[type] = 0;
-    rpgC.shoF.log(Shop.seller[genre].dialog[type][rpgC.shoC.seller.dias[type]]); //きも
+    let n = Math.min(rpgC.shoC.seller.dias[type], arr.length - 1);
+    rpgC.shoF.log(arr[n]);
     rpgC.shoC.seller.dias[type] += 1;
 }
 
@@ -2052,14 +2058,14 @@ rpgC.shoF.buy = (div, item) => {
     //purchase
     rpgC.shoF.serif("thank");
     rimiF.dec(item.price);
-    has.push(item);
+    rpgF.hasAdd(item.name);
     div.classList.add("bought"); //pp
 
     return false;
 }
 
 rpgC.shoF.enter = () => {
-    rpgC.shoD.classList.add("show");
+    rpgC.shoD.classList.add("on");
     rpgC.shoF.reload();
 }
 // #endregion

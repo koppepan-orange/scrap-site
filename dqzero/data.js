@@ -2341,8 +2341,7 @@ const Mags = [
 const Equips = [
     {
         no:1,
-        name:'none',
-        jpnm:'なし',
+        name:'なし',
         type:"weapon",
         tri:"ph",
         atk:0,
@@ -2352,8 +2351,7 @@ const Equips = [
         ce:0,
     },
     {
-        name:'woodstick',
-        jpnm:'木の棒',
+        name:'木の棒',
         type:"weapon",
         tri:"ph",
         atk:2,
@@ -2364,8 +2362,7 @@ const Equips = [
         ce:0,
     },
     {
-        name:'woodsword',
-        jpnm:'木刀',
+        name:'木刀',
         type:"weapon",
         tri:"ph",
         atk:4,
@@ -2376,8 +2373,7 @@ const Equips = [
         ce:0,
     },
     {
-        name:'bamboo_sword',
-        jpnm:'竹刀',
+        name:'竹刀',
         type:"weapon",
         tri:"ph",
         atk:6,
@@ -2387,8 +2383,7 @@ const Equips = [
         ce:0,
     },
     {
-        name:'stone',
-        jpnm:'石ころ',
+        name:'石ころ',
         type:"weapon",
         tri:"ph",
         atk:8,
@@ -2398,8 +2393,7 @@ const Equips = [
         ce:0,
     },
     {
-        name:'bigrock',
-        jpnm:'大きな石',
+        name:'大きな石',
         type:"weapon",
         tri:"ph",
         atk:21,
@@ -2409,8 +2403,7 @@ const Equips = [
         ce:0,
     },
     {
-        name:'brick',
-        jpnm:'レンガ',
+        name:'レンガ',
         type:"weapon",
         tri:"ph",
         atk:12,
@@ -2420,8 +2413,7 @@ const Equips = [
         ce:0,
     },
     {
-        name:'thinpaper',
-        jpnm:'薄めの紙',
+        name:'薄めの紙',
         type:"weapon",
         tri:"ph",
         atk:20,
@@ -2434,8 +2426,7 @@ const Equips = [
         }
     },
     {
-        name:'card',
-        jpnm:'カード',
+        name:'カード',
         type:"weapon",
         tri:"ph",
         atk:'random(1, 13)',
@@ -2445,8 +2436,7 @@ const Equips = [
         ce:0,
     },
     {
-        name:'scissors',
-        jpnm:'はさみ',
+        name:'はさみ',
         type:"weapon",
         tri:"ph",
         atk:25,
@@ -2459,8 +2449,7 @@ const Equips = [
         }
     },
     {
-        name:'knife',
-        jpnm:'ほんもののナイフ',
+        name:'ほんもののナイフ',
         type:"weapon",
         tri:"ph",
         atk:40,
@@ -2474,8 +2463,7 @@ const Equips = [
     },
 
     {
-        name:'blooddagger',
-        jpnm:'ジェン・ソルテ',
+        name:'ジェン・ソルテ',
         type:"weapon",
         tri:"ph",
         atk:0,
@@ -2492,8 +2480,7 @@ const Equips = [
         ce:0,
     },
     {
-        name:'timeontarget',
-        jpnm:'time on target',
+        name:'time on target',
         type:"weapon",
         tri:"cn",
         atk:10,
@@ -2511,8 +2498,7 @@ const Equips = [
     },
     {
         no: 1,
-        name:'biggamble',
-        jpnm:'大博打',
+        name:'大博打',
         type:"weapon",
         tri:"ph",
         atk:"random(1, 100)",
@@ -2523,8 +2509,7 @@ const Equips = [
     },
     {
         no: 1,
-        name:'contrarian',
-        jpnm:'天邪鬼',
+        name:'天邪鬼',
         type:"weapon",
         tri:"ph",
         atk:80,
@@ -2540,8 +2525,7 @@ const Equips = [
 
     {
         no: 1,
-        name:'none',
-        jpnm:'なし',
+        name:'なし',
         type:"shield",
         tri:"ph",
         def:0,
@@ -2550,8 +2534,7 @@ const Equips = [
         sp:0
     },
     {
-        name:'mask',
-        jpnm:'マスク',
+        name:'マスク',
         type:"shield",
         tri:"mg",
         def:0,
@@ -2561,8 +2544,7 @@ const Equips = [
         sp:0
     },
     {
-        name:'thinbook',
-        jpnm:'薄い本',
+        name:'薄い本',
         type:"shield",
         tri:"ph",
         def:1,
@@ -2571,8 +2553,7 @@ const Equips = [
         sp:0
     },
     {
-        name:'woodenplank',
-        jpnm:'木の板',
+        name:'木の板',
         type:"shield",
         tri:"ph",
         def:5,
@@ -2581,8 +2562,7 @@ const Equips = [
         sp:0
     },
     {
-        name:'ironplate',
-        jpnm:'テッパン',
+        name:'テッパン',
         type:"shield",
         tri:"ph",
         def:10,
@@ -2591,8 +2571,7 @@ const Equips = [
         sp:0
     },
     {
-        name:'potlid',
-        jpnm:'鍋の蓋',
+        name:'鍋の蓋',
         type:"shield",
         tri:"ph",
         def:15,
@@ -2601,8 +2580,7 @@ const Equips = [
         sp:0
     },
     {
-        name:'thickbook',
-        jpnm:'厚めの本',
+        name:'厚めの本',
         type:"shield",
         tri:"ph",
         def:20,
@@ -2611,8 +2589,7 @@ const Equips = [
         sp:0
     },
     {
-        name:'door',
-        jpnm:'ドア',
+        name:'ドア',
         type:"shield",
         tri:"ph",
         def:25,
@@ -2621,8 +2598,7 @@ const Equips = [
         sp:0
     },
     {
-        name:'electricfan',
-        jpnm:'扇風機',
+        name:'扇風機',
         type:"shield",
         tri:["ph", "cn"],
         def:30,
@@ -2631,8 +2607,7 @@ const Equips = [
         sp:0
     },
     {
-        name:'perorodoll',
-        jpnm:'ペロロ様人形',
+        name:'ペロロ様人形',
         type:"shield",
         tri:["ph", "cn"],
         def:50,
@@ -2644,8 +2619,7 @@ const Equips = [
 
     {
         no: 1,
-        name:'none',
-        jpnm:'なし',
+        name:'なし',
         desc:'なし',
         type:"ear",
         tri:"ph",
@@ -2657,8 +2631,7 @@ const Equips = [
     
     {
         no: 1,
-        name:'none',
-        jpnm:'なし',
+        name:'なし',
         desc:'なし',
         type:"neck",
         tri:"ph",
@@ -2670,8 +2643,7 @@ const Equips = [
 
     {
         no: 1,
-        name:'none',
-        jpnm:'なし',
+        name:'なし',
         desc:'なし',
         type:"tank", //魔素タンク。昔考えたあれだね
         tri:"ph",
@@ -2701,7 +2673,8 @@ const Tools = [
         price:20,
         desc:'味方単体の体力を15%回復し、攻撃倍率を少し上昇させる。',
         flav:'これで少しは頑張れそう',
-        func:async function(who,are){
+        func:async function(who){
+            let are = await selectSyudou(1);
             if(await heal(who, are, "15%")) return 1;
             await buffAdd(who, are, 'power', 1, 1);
             return 0;
@@ -2709,11 +2682,11 @@ const Tools = [
     },
     {
         name:'トリプシン',
-        name:'trypsin',
         price:50,
         desc:'味方単体の体力を50%回復するが、', //何使っとんねん..たぶん何か副作用入れようとしたんだろうな
         flav:'膵液に含まれる消化酵素の一種。\n薬ではない。',
-        func:async function(who,are){
+        func:async function(who){
+            let are = await selectSyudou(1);
             if(await heal(who, are, "70%")) return 1;
             return 0;
         }
@@ -2723,7 +2696,8 @@ const Tools = [
         price:41,
         desc:'味方単体の体力を30%回復。50%の確率で再度40%回復。',
         flav:'sick sickな頭痛薬。\n毒が流るルルですね。',
-        func:async function(who,are){
+        func:async function(who){
+            let are = await selectSyudou(1);
             //await logText(`求愛性 孤独 ドク 流るルル`)
             if(await heal(who, are, '30%')) return 1;
             if(hit(50)) return 0;
@@ -2738,7 +2712,8 @@ const Tools = [
         price:80,
         desc:'味方単体の体力を100%回復',
         flav:'投げつけたい。敵に（？）\n内部処理的にはHPを100%にセットしてます',
-        func:async function(who,are){
+        func:async function(who){
+            let are = await selectSyudou(1);
             await logText("パワー...全開だ！！")
             if(await heal(who, are, '100%', ["set"])) return 1;
             return 0;
@@ -2749,7 +2724,8 @@ const Tools = [
         price:15,
         desc:'指定した人単体の現在体力の5%分のダメージを与える',
         flav:'では、ナイフの錆にしてあげましょう',
-        func:async function(who,are){
+        func:async function(who){
+            let are = await selectSyudou(1);
             if(await attack(who,are,"10%",'cn',["%!maxhp",'固定'])) return 1;
             return 0;
         }
@@ -2759,7 +2735,8 @@ const Tools = [
         price:60,
         desc:'敵単体に攻撃力の20%分の間接ダメージを与えたのち、敵全体に火傷(3t,2lv)を付与する。',
         flav:'なんだかんだ初期からずっと好きな人/nレッドウィンターの問題児にしては上出来すぎる',
-        func:async function(who,are){
+        func:async function(who){
+            let are = await selectSyudou(1);
             await logText('これはちょっと、スパイシーなやつだよ');
             if(await attack(who, are, 20, 'cn', [])) return 1;
             
@@ -2773,7 +2750,8 @@ const Tools = [
         price:100,
         desc:'指定した人単体に、その最大体力の100%の固定貫通間接ダメージを与える。',
         flav:'エクスプローージョン！！！\n敵を確殺します。嬉しいね',
-        func:async function(who,are){
+        func:async function(who){
+            let are = await selectSyudou(1);
             await logText('爆発オチなんてサイテー！！');
             if(await attack(who, are, "100%", 'cn', ['%!maxhp','追撃無し',"固定","貫通"])) return 1;
             
@@ -2785,7 +2763,8 @@ const Tools = [
         price:60,
         desc:'この次の人のターンを強制的にスキップさせます。',
         flav:'特にファールとかをしていなくても、これを見せるだけで合法的に人を減らすことができます。うれしいね',
-        func:async function(who,are){
+        func:async function(who){
+            let are = await selectSyudou(1);
             await buffAdd(who, are,'skip',1,1);
             await logText('ピピッ、レッドカードが出ました');
             return 0;
@@ -2796,9 +2775,10 @@ const Tools = [
         price:60,
         desc:'トランプのJでも代用可。\nなぜか知らないけど青色のイメージが強い',
         func:async function(who){
+            let are = (await selectSyudou(1))[0];
             await logText('これはリバースのモニュメントか？');
-            aH = who.hp/who.maxhp * are.maxhp;//割合交換(そのうちゲージにする時用)
-            wH = are.hp/are.maxhp * who.maxhp;
+            let aH = who.hp/who.maxhp * are.maxhp;//割合交換(そのうちゲージにする時用)
+            let wH = are.hp/are.maxhp * who.maxhp;
             if(await heal(who, are, aH, ["set"])) return 1;
             if(await heal(who, who, wH, ["set"])) return 1;
 
@@ -2812,8 +2792,10 @@ const Tools = [
         // flav: "浅めの海から産出される、なぜか硬い甲羅に覆われ生育している海藻"
         flav: "海に隣接した森で産出される赤色の葉っぱ。なぜか葉の表皮の一部が硬化している。",
         price: 40,
-        func: async function(who, are){
-            buffAdd(who, are, "crabhalve", 3, 1);
+        func: async function(who){
+            let are = await selectSyudou(1);
+            if(await buffAdd(who, are, "crabhalve", 3, 1)) return 1;
+            return 0;
         }
     },
     {
@@ -3833,9 +3815,9 @@ const Shop = {
             name:"瀬廻タケシ", //せわたりたけし。
             dialogues:{
                 greet:["よぉ、よく来たな。", "あんたか、今日は何か買ってくれるんだろうな？"],
-                thank:"あんがとよ", //購入
+                thank:["あんがとよ"], //購入
                 touch:["なんだ？", "俺の顔になんかついてるか？"],
-                money:"あんた、金はあるのか？", //購入時・お金不足時
+                money:["あんた、金はあるのか？"], //購入時・お金不足時
             }
         }
     ]
