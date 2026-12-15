@@ -828,37 +828,6 @@ input[type="range"].slider::-webkit-slider-thumb:hover{
     content:"rpggle";
     gap: 40px;
 }
-#rpgg .upui{
-    /* あっぷい */
-    display: flex;
-    flex-direction: row;
-    justify-content: center;
-    align-items: center;
-    gap: 20px;
-    width: 90%;
-    padding: 0 20px;
-    /* position: absolute; */
-    z-index: 6;
-}
-#rpgg .upui .co{
-    display: flex;
-    flex-direction: row;
-    justify-content: center;
-    align-items: center;
-    gap: 2px;
-    flex: 1;
-    height: 34px;
-    border: #000000 3px solid;
-    opacity: 0.8;
-}
-#rpgg .upui .co.turn{
-    background: #a9d5ff;
-    border-color: #2a98ff;
-}
-#rpgg .upui .co.killen{
-    background: #ffaaaa;
-    border-color: #ff4848;
-}
 
 /* #region map */
 #rpgg .map{
@@ -946,7 +915,40 @@ input[type="range"].slider::-webkit-slider-thumb:hover{
 }
 /* #endregion */
 
-#rpgg .humans{
+/* #region battle */
+#rpgg .battle .upui{
+    /* あっぷい */
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    width: 90%;
+    padding: 0 20px;
+    /* position: absolute; */
+    z-index: 6;
+}
+#rpgg .battle .upui .co{
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 2px;
+    flex: 1;
+    height: 34px;
+    border: #000000 3px solid;
+    opacity: 0.8;
+}
+#rpgg .battle .upui .co.turn{
+    background: #a9d5ff;
+    border-color: #2a98ff;
+}
+#rpgg .battle .upui .co.killen{
+    background: #ffaaaa;
+    border-color: #ff4848;
+}
+
+#rpgg .battle .humans{
     display: flex;
     flex-direction: row;
     justify-content: space-between;
@@ -961,7 +963,7 @@ input[type="range"].slider::-webkit-slider-thumb:hover{
     box-sizing: border-box;
     z-index: 3;
 }
-#rpgg .humans .human{
+#rpgg .battle .humans .human{
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
@@ -1035,7 +1037,7 @@ input[type="range"].slider::-webkit-slider-thumb:hover{
     100%{transform: translateX(0px)}
 }
 
-#rpgg .humans .human .lv{
+#rpgg .battle .humans .human .lv{
     margin-top: 50px;
     display: block;
     width: 90%;
@@ -1045,7 +1047,7 @@ input[type="range"].slider::-webkit-slider-thumb:hover{
     text-align: right;
     box-sizing: border-box;
 }
-#rpgg .humans .human .name{
+#rpgg .battle .humans .human .name{
     display: block;
     align-self: flex-start;
     height: 24px;
@@ -1057,7 +1059,7 @@ input[type="range"].slider::-webkit-slider-thumb:hover{
     font-family: kurobara;
     box-sizing: border-box;
 }
-#rpgg .humans .human .bars{
+#rpgg .battle .humans .human .bars{
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
@@ -1066,7 +1068,7 @@ input[type="range"].slider::-webkit-slider-thumb:hover{
     width: 90%;
     height: fit-content;
 }
-#rpgg .humans .human .bars .bar0{
+#rpgg .battle .humans .human .bars .bar0{
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -1074,12 +1076,12 @@ input[type="range"].slider::-webkit-slider-thumb:hover{
     width: 100%;
     height: fit-content;
 }
-#rpgg .humans .human .bars .bar0 .text{
+#rpgg .battle .humans .human .bars .bar0 .text{
     display: block;
     font-size: 7px;
     color: #2b2b2b;
 }
-#rpgg .humans .human .bars .bar0 .bar{
+#rpgg .battle .humans .human .bars .bar0 .bar{
     display: block;
     width: 100%;
     height: 17px;
@@ -1090,7 +1092,7 @@ input[type="range"].slider::-webkit-slider-thumb:hover{
     position: relative;
     box-sizing: border-box;
 }
-#rpgg .humans .human .bars .bar0 .bar .inner{
+#rpgg .battle .humans .human .bars .bar0 .bar .inner{
     display: block;
     width: 0;
     height: 100%;
@@ -1101,26 +1103,26 @@ input[type="range"].slider::-webkit-slider-thumb:hover{
     right: 0;
     transition: width 0.74s ease-in-out;
 }
-#rpgg .humans .human .bars .bar0.hp .bar .inner{
+#rpgg .battle .humans .human .bars .bar0.hp .bar .inner{
     background: #7aff5c
 }
-#rpgg .humans .human.h-half .bars .bar0.hp .bar .inner{
+#rpgg .battle .humans .human.h-half .bars .bar0.hp .bar .inner{
     background: #ffdd48;
 }
-#rpgg .humans .human.h-pinch .bars .bar0.hp .bar .inner{
+#rpgg .battle .humans .human.h-pinch .bars .bar0.hp .bar .inner{
     background: #ff2b2b;
 }
-#rpgg .humans .human .bars .bar0.mp .bar .inner{
+#rpgg .battle .humans .human .bars .bar0.mp .bar .inner{
     background: #5cb3ff
 }
-#rpgg .humans .human.m-half .bars .bar0.mp .bar .inner{
+#rpgg .battle .humans .human.m-half .bars .bar0.mp .bar .inner{
     background: #ca60ff;
 }
-#rpgg .humans .human.m-pinch .bars .bar0.mp .bar .inner{
+#rpgg .battle .humans .human.m-pinch .bars .bar0.mp .bar .inner{
     background: #ff9acb;
 }
 
-#rpgg .humans .human .buffs {
+#rpgg .battle .humans .human .buffs {
     margin-top: 5px;
     display: flex;
     flex-direction: row;
@@ -1134,12 +1136,12 @@ input[type="range"].slider::-webkit-slider-thumb:hover{
     overflow-x: scroll;
     white-space: nowrap;
 }
-#rpgg .humans .human .buffs .buff{
+#rpgg .battle .humans .human .buffs .buff{
     width: 20px;
     aspect-ratio: 1/1;
     flex-shrink: 0;
 }
-#rpgg .humans .human .buffs .buff img{
+#rpgg .battle .humans .human .buffs .buff img{
     width: 100%;
     aspect-ratio: 1/1;
     object-fit: cover;
@@ -1147,7 +1149,7 @@ input[type="range"].slider::-webkit-slider-thumb:hover{
 }
 
 
-#rpgg .bts{
+#rpgg .battle .bts{
     display: flex;
     flex-direction: row;
     justify-content: space-between;
@@ -1158,7 +1160,7 @@ input[type="range"].slider::-webkit-slider-thumb:hover{
     padding: 0 15px;
     box-sizing: border-box;
 }
-#rpgg .bts .bt{
+#rpgg .battle .bts .bt{
     display: flex;
     justify-content: center;
     align-items: center;
@@ -1167,16 +1169,19 @@ input[type="range"].slider::-webkit-slider-thumb:hover{
     border-radius: 0 15px;
     cursor: pointer;
 }
-#rpgg .bts .bt:hover{scale: 1.05;}
-#rpgg .bts .bt:active{scale: 0.95;}
-#rpgg .bts .bt.bt0{background: #ff8080}
-#rpgg .bts .bt.bt0:active{background: #b75c5c}
-#rpgg .bts .bt.bt1{background: #abffab}
-#rpgg .bts .bt.bt1:active{background: #7cba7c}
-#rpgg .bts .bt.bt2{background: #eded77}
-#rpgg .bts .bt.bt2:active{background: #d9d96e}
-#rpgg .bts .bt.bt3{background: #a6a6ff}
-#rpgg .bts .bt.bt3:active{background: #7676c9}
+#rpgg .battle .bts .bt:hover{scale: 1.05;}
+#rpgg .battle .bts .bt:active{scale: 0.95;}
+#rpgg .battle .bts .bt.bt0{background: #ff8080}
+#rpgg .battle .bts .bt.bt0:active{background: #b75c5c}
+#rpgg .battle .bts .bt.bt1{background: #abffab}
+#rpgg .battle .bts .bt.bt1:active{background: #7cba7c}
+#rpgg .battle .bts .bt.bt2{background: #eded77}
+#rpgg .battle .bts .bt.bt2:active{background: #d9d96e}
+#rpgg .battle .bts .bt.bt3{background: #a6a6ff}
+#rpgg .battle .bts .bt.bt3:active{background: #7676c9}
+/* #endregion */
+
+/* #region shop */
 
 
 /* #endregion */

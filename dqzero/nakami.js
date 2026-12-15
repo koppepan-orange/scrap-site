@@ -1943,12 +1943,23 @@ function turnNew(code = 0){
 // はい戦闘部分終わり
 
 
-// 以下出来事
-rpgC.shoD = rpgD.querySelector(".event");
+// #region 以下お店
+rpgC.shoD = rpgD.querySelector(".shop");
 rpgC.shoC = {
+    Ds:{
+        
+    }
+}
+// #endregion
+
+
+// #region 以下出来事
+rpgC.eveD = rpgD.querySelector(".event");
+rpgC.eveC = {
     Ds:{
     }
 }
+// #endregion
 
 
 // #endregion rpgg
