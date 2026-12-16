@@ -1,0 +1,2120 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ARCADE CHEF - 爆速アーケードクッキング</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-cream: #FFF8EC;
+    --panel-white: #FFFFFF;
+    --ink-dark: #2B2118;
+    --accent-coral: #FF5A5F;
+    --accent-amber: #FFB020;
+    --accent-mint: #10B981;
+    --accent-berry: #EC4899;
+    --accent-sky: #0EA5E9;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: #221A14;
+    font-family: 'M PLUS Rounded 1c', 'Fredoka', sans-serif;
+    color: var(--ink-dark);
+    touch-action: none;
+  }
+
+  .font-display {
+    font-family: 'Fredoka', 'M PLUS Rounded 1c', sans-serif;
+  }
+
+  /* メインゲーム筐体：モバイル〜デスクトップで高さを活かしつつ横幅も快適に */
+  #game-shell {
+    position: relative;
+    width: 100vw;
+    height: 100dvh;
+    max-width: 640px;
+    margin: 0 auto;
+    background: var(--bg-cream);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 0 60px rgba(0,0,0,0.65);
+  }
+
+  /* 画面揺れ・ヒットストップ演出 */
+  @keyframes screenShake {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    20% { transform: translate(-4px, 3px) rotate(-0.4deg); }
+    40% { transform: translate(4px, -3px) rotate(0.4deg); }
+    60% { transform: translate(-3px, -2px) rotate(-0.2deg); }
+    80% { transform: translate(3px, 2px) rotate(0.2deg); }
+  }
+
+  .shake-active {
+    animation: screenShake 0.22s cubic-bezier(.36,.07,.19,.97) both;
+  }
+
+  @keyframes popBounce {
+    0% { transform: scale(0.75); }
+    60% { transform: scale(1.08); }
+    100% { transform: scale(1); }
+  }
+
+  .pop-bounce {
+    animation: popBounce 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes pulseUrgent {
+    0%, 100% { transform: scale(1); filter: brightness(1); }
+    50% { transform: scale(1.03); filter: brightness(1.15); }
+  }
+
+  .timer-urgent {
+    animation: pulseUrgent 0.45s ease-in-out infinite;
+  }
+
+  /* キッチンタイル背景 */
+  .kitchen-wall {
+    background-color: #FFF4E0;
+    background-image:
+      radial-gradient(#F3D5A5 1.5px, transparent 1.5px),
+      linear-gradient(180deg, rgba(255,255,255,0.6) 0%, rgba(255,232,196,0.4) 100%);
+    background-size: 24px 24px, 100% 100%;
+  }
+
+  .counter-wood {
+    background: linear-gradient(180deg, #F6C88F 0%, #E5A967 12%, #C98643 100%);
+    border-top: 4px solid #FFE2B8;
+    box-shadow: inset 0 4px 12px rgba(255,255,255,0.45), 0 -4px 14px rgba(43,33,24,0.12);
+  }
+
+  /* 3Dアーケードボタン風 */
+  .arcade-btn {
+    border: 3px solid var(--ink-dark);
+    box-shadow: 0 5px 0 var(--ink-dark);
+    transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.12s ease;
+    cursor: pointer;
+  }
+
+  .arcade-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 var(--ink-dark);
+  }
+
+  .arcade-btn:disabled {
+    opacity: 0.42;
+    filter: grayscale(0.4);
+    pointer-events: none;
+  }
+
+  /* ドラッグ中フローティング要素 */
+  #drag-ghost {
+    position: fixed;
+    left: 0;
+    top: 0;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%) scale(1.18);
+    filter: drop-shadow(0 12px 18px rgba(43, 33, 24, 0.32));
+    transition: transform 0.08s ease-out;
+    will-change: transform;
+  }
+
+  /* ポップアップスコア・通知 */
+  .floating-pop {
+    position: absolute;
+    pointer-events: none;
+    z-index: 80;
+    font-weight: 900;
+    text-shadow: 0 2px 0 #FFFFFF, 0 4px 8px rgba(43,33,24,0.25);
+    animation: floatUpFade 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    white-space: nowrap;
+  }
+
+  @keyframes floatUpFade {
+    0% { opacity: 0; transform: translate(-50%, 6px) scale(0.7); }
+    20% { opacity: 1; transform: translate(-50%, -6px) scale(1.12); }
+    100% { opacity: 0; transform: translate(-50%, -44px) scale(0.95); }
+  }
+
+  /* パーティクルキャンバス */
+  #fx-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 75;
+  }
+
+  /* ターゲットハイライト（近傍スナップ候補） */
+  .snap-target-active {
+    outline: 4px dashed #10B981 !important;
+    outline-offset: 2px;
+    transform: scale(1.06) !important;
+    box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.25), 0 8px 18px rgba(16, 185, 129, 0.35) !important;
+  }
+
+  .snap-serve-active {
+    outline: 4px solid #FF5A5F !important;
+    outline-offset: 2px;
+    transform: translateY(-4px) scale(1.04) !important;
+    box-shadow: 0 0 0 6px rgba(255, 90, 95, 0.25), 0 10px 20px rgba(255, 90, 95, 0.35) !important;
+  }
+</style>
+</head>
+<body>
+
+<div id="game-shell" class="kitchen-wall">
+  <!-- パーティクル・エフェクト用Canvas -->
+  <canvas id="fx-canvas"></canvas>
+
+  <!-- ドラッグ中のゴースト表示 -->
+  <div id="drag-ghost" class="hidden"></div>
+
+  <!-- 【上部】かんたんタイマー＆スコアHUD -->
+  <header class="relative z-30 px-3 pt-2.5 pb-2 bg-white/95 backdrop-blur-sm border-b-4 border-[#2B2118]">
+    <!-- スコア・コンボ・解禁ランク・サウンド行 -->
+    <div class="flex items-center justify-between gap-2 mb-2">
+      <div class="flex items-center gap-2">
+        <div class="bg-[#FFF2D6] border-2 border-[#2B2118] rounded-xl px-2.5 py-1 shadow-[0_2px_0_#2B2118]">
+          <div class="text-[10px] font-bold text-[#8A6234] leading-none">SCORE</div>
+          <div id="hud-score" class="font-display text-xl sm:text-2xl font-bold text-[#2B2118] leading-tight">0</div>
+        </div>
+
+        <div id="hud-combo-badge" class="hidden bg-gradient-to-r from-[#FF5A5F] to-[#FF8A4C] text-white border-2 border-[#2B2118] rounded-xl px-2.5 py-1 shadow-[0_2px_0_#2B2118]">
+          <div class="text-[10px] font-extrabold leading-none opacity-90">COMBO</div>
+          <div id="hud-combo" class="font-display text-lg font-bold leading-tight">x1</div>
+        </div>
+
+        <div class="bg-[#ECFDF5] border-2 border-[#2B2118] rounded-xl px-2 py-1 shadow-[0_2px_0_#2B2118]">
+          <div class="text-[10px] font-bold text-[#047857] leading-none">MENU LV</div>
+          <div id="hud-tier" class="font-display text-sm sm:text-base font-bold text-[#065F46] leading-tight">1</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <div class="hidden xs:flex sm:flex flex-col items-end mr-1">
+          <span class="text-[10px] font-bold text-[#78685A] leading-none">BEST</span>
+          <span id="hud-best" class="font-display text-sm font-bold text-[#2B2118] leading-tight">0</span>
+        </div>
+
+        <button id="btn-sound" type="button" aria-label="サウンド切替" class="arcade-btn bg-[#FFF8EC] rounded-xl p-2 text-sm font-bold">
+          <span id="sound-icon">🔊</span>
+        </button>
+
+        <button id="btn-pause" type="button" aria-label="一時停止" class="arcade-btn bg-[#FFF8EC] rounded-xl px-2.5 py-2 text-xs font-extrabold">
+          II
+        </button>
+      </div>
+    </div>
+
+    <!-- かんたんタイマー・残り時間ゲージUI（ゲームの中核） -->
+    <div class="relative">
+      <div class="flex items-center justify-between text-xs font-black mb-1 px-0.5">
+        <span class="flex items-center gap-1 text-[#2B2118]">
+          <span>⏱️</span>
+          <span>残り時間ゲージ</span>
+        </span>
+        <span id="hud-time-text" class="font-display text-sm sm:text-base text-[#FF5A5F]">25.0s</span>
+      </div>
+
+      <div id="timer-bar-container" class="relative w-full h-6 bg-[#E6DDD0] rounded-full border-3 border-[#2B2118] overflow-hidden shadow-inner">
+        <div id="timer-bar-fill" class="h-full w-full transition-[width] duration-75 ease-linear rounded-full bg-gradient-to-r from-[#10B981] via-[#FBBF24] to-[#FF5A5F]" style="width: 100%;"></div>
+        <!-- 目盛りライン -->
+        <div class="absolute inset-0 flex justify-evenly pointer-events-none opacity-30">
+          <div class="w-[2px] h-full bg-[#2B2118]"></div>
+          <div class="w-[2px] h-full bg-[#2B2118]"></div>
+          <div class="w-[2px] h-full bg-[#2B2118]"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 【上中段】お客さん＆注文レーン（ドラッグしてここに料理を渡す！） -->
+  <section id="customer-zone" class="relative z-20 px-2.5 pt-2 pb-1.5 shrink-0">
+    <div id="customer-slots" class="grid grid-cols-3 gap-2">
+      <!-- JSで3枠のお客さん＆注文カードを描画 -->
+    </div>
+  </section>
+
+  <!-- 【中段】調理＆盛り付けステーション（お皿×3・フライパン×2・ゴミ箱） -->
+  <section class="relative z-20 flex-1 min-h-0 px-2.5 py-1 flex flex-col justify-between gap-1.5">
+    <!-- フライパン（焼く工程：タップで着火/裏返し/回収、焦げ注意！） -->
+    <div class="grid grid-cols-2 gap-2 shrink-0">
+      <div id="pan-0" class="pan-slot relative bg-white/95 rounded-2xl border-3 border-[#2B2118] p-2 shadow-[0_4px_0_#2B2118] flex items-center justify-between gap-2 cursor-pointer transition-transform">
+        <!-- JSでフライパン状態描画 -->
+      </div>
+      <div id="pan-1" class="pan-slot relative bg-white/95 rounded-2xl border-3 border-[#2B2118] p-2 shadow-[0_4px_0_#2B2118] flex items-center justify-between gap-2 cursor-pointer transition-transform">
+        <!-- JSでフライパン状態描画 -->
+      </div>
+    </div>
+
+    <!-- 盛り付けお皿エリア（×3）：タップで具材乗せ、トッピングD&D受け入れ、お客さんへD&D提供 -->
+    <div class="grid grid-cols-3 gap-2 flex-1 min-h-[118px] max-h-[168px]">
+      <div id="plate-0" data-plate-index="0" class="plate-slot relative bg-white rounded-2xl border-3 border-[#2B2118] p-1.5 shadow-[0_4px_0_#2B2118] flex flex-col items-center justify-between transition-all"></div>
+      <div id="plate-1" data-plate-index="1" class="plate-slot relative bg-white rounded-2xl border-3 border-[#2B2118] p-1.5 shadow-[0_4px_0_#2B2118] flex flex-col items-center justify-between transition-all"></div>
+      <div id="plate-2" data-plate-index="2" class="plate-slot relative bg-white rounded-2xl border-3 border-[#2B2118] p-1.5 shadow-[0_4px_0_#2B2118] flex flex-col items-center justify-between transition-all"></div>
+    </div>
+
+    <!-- サブ操作バー：お皿リセット/ゴミ箱＆ヒント表示 -->
+    <div class="flex items-center justify-between gap-2 shrink-0 px-0.5">
+      <div id="status-banner" class="text-[11px] sm:text-xs font-extrabold text-[#5C4938] bg-white/80 border-2 border-[#2B2118]/30 rounded-xl px-2.5 py-1 truncate flex-1">
+        タップで調理＆お皿へ！トッピングとお皿はドラッグで移動！
+      </div>
+      <button id="btn-trash" type="button" class="arcade-btn bg-[#FFE4E6] text-[#BE123C] rounded-xl px-3 py-1 text-xs font-black shrink-0">
+        🗑️ 皿を捨てる
+      </button>
+    </div>
+  </section>
+
+  <!-- 【下部】食材＆トッピングカウンター（タップで調理/盛り付け、ドラッグでトッピング盛り付け） -->
+  <footer class="relative z-30 counter-wood px-2.5 pt-2 pb-2.5 shrink-0">
+    <div class="flex items-center justify-between text-[11px] font-black text-[#2B2118] mb-1.5 px-1">
+      <span>🍳 食材＆トッピング（タップ：乗せる/焼く　ドラッグ：トッピングかけ）</span>
+      <span id="next-unlock-hint" class="text-[10px] bg-[#FFF8EC] px-2 py-0.5 rounded-full border border-[#2B2118]">次の解禁: 400点</span>
+    </div>
+    <div id="ingredient-dock" class="grid grid-cols-4 sm:grid-cols-6 gap-1.5">
+      <!-- JSで解禁済み食材＆トッピングボタンを描画 -->
+    </div>
+  </footer>
+
+  <!-- 【オーバーレイ】スタート画面 -->
+  <div id="overlay-start" class="absolute inset-0 z-50 bg-[#2B2118]/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-[#FFF8EC] border-4 border-[#2B2118] rounded-3xl p-5 shadow-[0_10px_0_#2B2118] text-center">
+      <div class="inline-block bg-[#FFB020] border-2 border-[#2B2118] rounded-full px-3 py-0.5 text-xs font-black mb-2">
+        1 PLAY ARCADE • OFFLINE READY
+      </div>
+      <h1 class="font-display text-3xl sm:text-4xl font-bold text-[#2B2118] tracking-tight mb-1">
+        ARCADE CHEF
+      </h1>
+      <p class="text-xs sm:text-sm font-bold text-[#6E5640] mb-4">
+        爆速クッキング・ハイスコアアタック！<br>
+        料理を届けて<span class="text-[#FF5A5F] font-black">残り時間ゲージ</span>を繋ぎ止めろ！
+      </p>
+
+      <div class="bg-white border-3 border-[#2B2118] rounded-2xl p-3 mb-4 text-left space-y-2 text-xs font-bold text-[#3B2E22]">
+        <div class="flex items-start gap-2">
+          <span class="text-base leading-none">👆</span>
+          <span><b>タップ操作：</b>生地・具材をお皿に乗せる、フライパンで焼く（黄金色で即回収！焦げ注意）。</span>
+        </div>
+        <div class="flex items-start gap-2">
+          <span class="text-base leading-none">🍯</span>
+          <span><b>トッピングD&amp;D：</b>ソースやスプリンクルは<b>ドラッグ＆ドロップ</b>でお皿へ！近いお皿に自動スナップします。</span>
+        </div>
+        <div class="flex items-start gap-2">
+          <span class="text-base leading-none">🍽️</span>
+          <span><b>料理を提供D&amp;D：</b>完成したお皿を<b>お客さんへドラッグ</b>して手渡し！コンボで時間大幅回復！</span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between bg-[#FFF2D6] border-2 border-[#2B2118] rounded-2xl px-4 py-2 mb-4">
+        <span class="text-xs font-black text-[#7C582A]">🏆 ハイスコア (LOCAL)</span>
+        <span id="start-best-score" class="font-display text-xl font-bold text-[#2B2118]">0</span>
+      </div>
+
+      <button id="btn-start" type="button" class="arcade-btn w-full bg-gradient-to-b from-[#FF6B6F] to-[#FF474C] text-white font-display text-2xl font-bold py-3.5 rounded-2xl">
+        OPEN KITCHEN!
+      </button>
+    </div>
+  </div>
+
+  <!-- 【オーバーレイ】ポーズ画面 -->
+  <div id="overlay-pause" class="hidden absolute inset-0 z-50 bg-[#2B2118]/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-[#FFF8EC] border-4 border-[#2B2118] rounded-3xl p-5 shadow-[0_10px_0_#2B2118] text-center">
+      <h2 class="font-display text-3xl font-bold text-[#2B2118] mb-2">PAUSED</h2>
+      <p class="text-xs font-bold text-[#6E5640] mb-5">タイマー停止中。いつでも再開できます。</p>
+      <div class="space-y-3">
+        <button id="btn-resume" type="button" class="arcade-btn w-full bg-[#10B981] text-white font-display text-xl font-bold py-3 rounded-2xl">
+          RESUME
+        </button>
+        <button id="btn-restart-pause" type="button" class="arcade-btn w-full bg-[#FFB020] text-[#2B2118] font-display text-lg font-bold py-2.5 rounded-2xl">
+          RESTART
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 【オーバーレイ】ゲームオーバー画面 -->
+  <div id="overlay-gameover" class="hidden absolute inset-0 z-50 bg-[#2B2118]/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-[#FFF8EC] border-4 border-[#2B2118] rounded-3xl p-5 shadow-[0_10px_0_#2B2118] text-center">
+      <div id="new-record-badge" class="hidden inline-block bg-[#FF5A5F] text-white border-2 border-[#2B2118] rounded-full px-3 py-0.5 text-xs font-black mb-1 pop-bounce">
+        🎉 NEW HIGH SCORE!
+      </div>
+      <h2 class="font-display text-3xl sm:text-4xl font-bold text-[#2B2118] mb-1">TIME UP!</h2>
+      <p id="gameover-reason" class="text-xs font-bold text-[#6E5640] mb-4">営業時間終了！おつかれさまでした！</p>
+
+      <div class="grid grid-cols-2 gap-2.5 mb-4">
+        <div class="bg-white border-3 border-[#2B2118] rounded-2xl p-3">
+          <div class="text-[11px] font-black text-[#78685A]">FINAL SCORE</div>
+          <div id="final-score" class="font-display text-3xl font-bold text-[#FF5A5F]">0</div>
+        </div>
+        <div class="bg-white border-3 border-[#2B2118] rounded-2xl p-3">
+          <div class="text-[11px] font-black text-[#78685A]">BEST SCORE</div>
+          <div id="final-best" class="font-display text-3xl font-bold text-[#2B2118]">0</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 bg-[#FFF2D6] border-2 border-[#2B2118] rounded-2xl p-2.5 mb-5 text-xs font-bold">
+        <div>
+          <div class="text-[10px] text-[#7C582A]">提供数</div>
+          <div id="stat-served" class="font-display text-lg font-bold text-[#2B2118]">0</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-[#7C582A]">最大コンボ</div>
+          <div id="stat-max-combo" class="font-display text-lg font-bold text-[#2B2118]">0</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-[#7C582A]">到達LV</div>
+          <div id="stat-max-tier" class="font-display text-lg font-bold text-[#2B2118]">1</div>
+        </div>
+      </div>
+
+      <button id="btn-retry" type="button" class="arcade-btn w-full bg-gradient-to-b from-[#10B981] to-[#059669] text-white font-display text-2xl font-bold py-3.5 rounded-2xl">
+        PLAY AGAIN!
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * ARCADE CHEF - 1プレイ完結・オフライン対応アーケードクッキングゲーム
+ * ============================================================================
+ * 設計のポイント：
+ * 1. 外部画像・外部音声ファイル不使用。SVG/絵文字＆Web Audio APIで完全自己完結。
+ * 2. ステージ制や永続強化なし。残り時間ゲージ（25秒初期＋提供/コンボで回復）と
+ *    スコア/経過時間による段階的レシピ解禁で、アーケードの緊張感と中毒性を実現。
+ * 3. 操作系：
+ *    - タップ：具材をお皿へ乗せる／フライパンで焼く・焼き上がり回収
+ *    - ドラッグ＆ドロップ（pointerdown -> pointermove -> pointerup）：
+ *      ・トッピング（シロップ、苺ソース、チョコスプレー、抹茶パウダー）をお皿へドラッグ
+ *      ・完成したお皿をお客さんへドラッグして手渡し
+ *      ・ドロップ時は有効ターゲット群から「一定距離内で最も近いもの」を自動選択
+ * 4. 条件分岐はすべて if(){ の空白なしスタイルで記述。
+ * ============================================================================
+ */
+
+/* --------------------------------------------------------------------------
+ * 1. Web Audio API サウンドエンジン（軽量シンセ音・外部資産不要）
+ * -------------------------------------------------------------------------- */
+const SoundEngine = (() => {
+  let ctx = null;
+  let enabled = true;
+
+  function ensureCtx(){
+    if(!ctx){
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if(AudioCtx){
+        ctx = new AudioCtx();
+      }
+    }
+    if(ctx && ctx.state === 'suspended'){
+      ctx.resume().catch(() => {});
+    }
+    return ctx;
+  }
+
+  function playTone({ freq = 440, endFreq = null, duration = 0.08, type = 'sine', gain = 0.12, delay = 0 }){
+    if(!enabled){return;}
+    const c = ensureCtx();
+    if(!c){return;}
+    try{
+      const now = c.currentTime + delay;
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if(endFreq !== null){
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+      }
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(gain, now + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(g);
+      g.connect(c.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }catch(e){}
+  }
+
+  function playNoiseBurst({ duration = 0.14, gain = 0.08, filterFreq = 1800 }){
+    if(!enabled){return;}
+    const c = ensureCtx();
+    if(!c){return;}
+    try{
+      const sampleRate = c.sampleRate;
+      const length = Math.floor(sampleRate * duration);
+      const buffer = c.createBuffer(1, length, sampleRate);
+      const data = buffer.getChannelData(0);
+      for(let i = 0;i < length;i++){
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (length * 0.45));
+      }
+      const src = c.createBufferSource();
+      src.buffer = buffer;
+
+      const filter = c.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(filterFreq, c.currentTime);
+
+      const g = c.createGain();
+      g.gain.setValueAtTime(gain, c.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + duration);
+
+      src.connect(filter);
+      filter.connect(g);
+      g.connect(c.destination);
+      src.start();
+    }catch(e){}
+  }
+
+  return {
+    isEnabled(){ return enabled; },
+    toggle(){
+      enabled = !enabled;
+      if(enabled){
+        ensureCtx();
+        this.tap();
+      }
+      return enabled;
+    },
+    tap(){
+      playTone({ freq: 580, endFreq: 740, duration: 0.055, type: 'triangle', gain: 0.11 });
+    },
+    pickDrag(){
+      playTone({ freq: 420, endFreq: 660, duration: 0.07, type: 'sine', gain: 0.12 });
+    },
+    sizzle(){
+      playNoiseBurst({ duration: 0.16, gain: 0.09, filterFreq: 2600 });
+    },
+    cookedReady(){
+      playTone({ freq: 660, endFreq: 990, duration: 0.11, type: 'triangle', gain: 0.13 });
+    },
+    burnAlert(){
+      playTone({ freq: 190, endFreq: 130, duration: 0.22, type: 'sawtooth', gain: 0.14 });
+    },
+    toppingApplied(){
+      playTone({ freq: 720, endFreq: 1080, duration: 0.09, type: 'sine', gain: 0.13 });
+    },
+    serveSuccess(combo = 1){
+      const base = Math.min(1100, 520 + combo * 45);
+      playTone({ freq: base, endFreq: base * 1.25, duration: 0.11, type: 'triangle', gain: 0.15, delay: 0 });
+      playTone({ freq: base * 1.5, endFreq: base * 1.75, duration: 0.16, type: 'sine', gain: 0.14, delay: 0.07 });
+    },
+    errorBuzz(){
+      playTone({ freq: 175, endFreq: 120, duration: 0.14, type: 'sawtooth', gain: 0.12 });
+    },
+    gameOver(){
+      playTone({ freq: 440, endFreq: 330, duration: 0.18, type: 'triangle', gain: 0.14, delay: 0 });
+      playTone({ freq: 330, endFreq: 220, duration: 0.22, type: 'triangle', gain: 0.14, delay: 0.16 });
+      playTone({ freq: 220, endFreq: 140, duration: 0.35, type: 'sawtooth', gain: 0.12, delay: 0.32 });
+    }
+  };
+})();
+
+/* --------------------------------------------------------------------------
+ * 2. 食材・トッピング・レシピ定義（段階的解禁システム）
+ * -------------------------------------------------------------------------- */
+const ITEMS = {
+  // ベース生地系（お皿の土台になる）
+  pancake_raw: {
+    id: 'pancake_raw',
+    name: 'パンケーキ生地',
+    shortName: '生地',
+    emoji: '🥞',
+    category: 'base',
+    needsCook: true,
+    cookedId: 'pancake_cooked',
+    unlockScore: 0,
+    color: '#FDE68A'
+  },
+  pancake_cooked: {
+    id: 'pancake_cooked',
+    name: '焼きパンケーキ',
+    shortName: 'パンケーキ',
+    emoji: '🥞',
+    category: 'base',
+    needsCook: false,
+    unlockScore: 0,
+    color: '#F59E0B'
+  },
+  toast_raw: {
+    id: 'toast_raw',
+    name: '食パン',
+    shortName: '食パン',
+    emoji: '🍞',
+    category: 'base',
+    needsCook: true,
+    cookedId: 'toast_cooked',
+    unlockScore: 220,
+    color: '#FCD34D'
+  },
+  toast_cooked: {
+    id: 'toast_cooked',
+    name: 'こんがりトースト',
+    shortName: 'トースト',
+    emoji: '🍞',
+    category: 'base',
+    needsCook: false,
+    unlockScore: 220,
+    color: '#D97706'
+  },
+
+  // 具材系（タップでお皿に乗せる）
+  strawberry: {
+    id: 'strawberry',
+    name: 'いちご',
+    shortName: 'いちご',
+    emoji: '🍓',
+    category: 'ingredient',
+    unlockScore: 0,
+    color: '#FB7185'
+  },
+  banana: {
+    id: 'banana',
+    name: 'バナナ',
+    shortName: 'バナナ',
+    emoji: '🍌',
+    category: 'ingredient',
+    unlockScore: 120,
+    color: '#FACC15'
+  },
+  egg_raw: {
+    id: 'egg_raw',
+    name: 'たまご',
+    shortName: 'たまご',
+    emoji: '🥚',
+    category: 'ingredient',
+    needsCook: true,
+    cookedId: 'egg_cooked',
+    unlockScore: 380,
+    color: '#FEF08A'
+  },
+  egg_cooked: {
+    id: 'egg_cooked',
+    name: '目玉焼き',
+    shortName: '目玉焼き',
+    emoji: '🍳',
+    category: 'ingredient',
+    unlockScore: 380,
+    color: '#FBBF24'
+  },
+
+  // トッピング系（ドラッグ＆ドロップでお皿にかけて盛り付け！）
+  syrup: {
+    id: 'syrup',
+    name: 'ハニーシロップ',
+    shortName: 'シロップ',
+    emoji: '🍯',
+    category: 'topping',
+    unlockScore: 250,
+    color: '#F59E0B'
+  },
+  berry_sauce: {
+    id: 'berry_sauce',
+    name: 'ベリーソース',
+    shortName: 'ベリーソース',
+    emoji: '🍨',
+    category: 'topping',
+    unlockScore: 550,
+    color: '#EC4899'
+  },
+  choco_sprinkle: {
+    id: 'choco_sprinkle',
+    name: 'チョコスプレー',
+    shortName: 'チョコ',
+    emoji: '🍫',
+    category: 'topping',
+    unlockScore: 850,
+    color: '#78350F'
+  },
+  matcha_dust: {
+    id: 'matcha_dust',
+    name: '抹茶パウダー',
+    shortName: '抹茶',
+    emoji: '🍵',
+    category: 'topping',
+    unlockScore: 1200,
+    color: '#10B981'
+  }
+};
+
+// 段階的に解禁されるレシピプール
+// base: 必須土台, ingredients: 必須具材配列, toppings: 必須トッピング配列, minScore: 出現開始スコア, points: 基礎点, timeBonus: 回復秒数
+const RECIPES = [
+  {
+    id: 'simple_pancake',
+    name: 'ふんわりパンケーキ',
+    base: 'pancake_cooked',
+    ingredients: [],
+    toppings: [],
+    minScore: 0,
+    points: 120,
+    timeBonus: 3.4
+  },
+  {
+    id: 'berry_pancake',
+    name: 'いちごパンケーキ',
+    base: 'pancake_cooked',
+    ingredients: ['strawberry'],
+    toppings: [],
+    minScore: 0,
+    points: 180,
+    timeBonus: 3.8
+  },
+  {
+    id: 'banana_pancake',
+    name: 'バナナパンケーキ',
+    base: 'pancake_cooked',
+    ingredients: ['banana'],
+    toppings: [],
+    minScore: 120,
+    points: 200,
+    timeBonus: 4.0
+  },
+  {
+    id: 'honey_berry_pancake',
+    name: 'ハニーいちごパンケーキ',
+    base: 'pancake_cooked',
+    ingredients: ['strawberry'],
+    toppings: ['syrup'],
+    minScore: 250,
+    points: 280,
+    timeBonus: 4.5
+  },
+  {
+    id: 'crispy_toast_berry',
+    name: 'トースト＆いちご',
+    base: 'toast_cooked',
+    ingredients: ['strawberry'],
+    toppings: [],
+    minScore: 220,
+    points: 240,
+    timeBonus: 4.2
+  },
+  {
+    id: 'morning_egg_toast',
+    name: 'モーニング目玉焼きトースト',
+    base: 'toast_cooked',
+    ingredients: ['egg_cooked'],
+    toppings: [],
+    minScore: 380,
+    points: 310,
+    timeBonus: 4.8
+  },
+  {
+    id: 'berry_sauce_pancake',
+    name: 'ベリーソースパンケーキ',
+    base: 'pancake_cooked',
+    ingredients: ['strawberry', 'banana'],
+    toppings: ['berry_sauce'],
+    minScore: 550,
+    points: 380,
+    timeBonus: 5.2
+  },
+  {
+    id: 'choco_banana_pancake',
+    name: 'チョコバナナスペシャル',
+    base: 'pancake_cooked',
+    ingredients: ['banana'],
+    toppings: ['syrup', 'choco_sprinkle'],
+    minScore: 850,
+    points: 450,
+    timeBonus: 5.6
+  },
+  {
+    id: 'matcha_parfait_plate',
+    name: '抹茶フルーツプレート',
+    base: 'pancake_cooked',
+    ingredients: ['strawberry', 'banana'],
+    toppings: ['matcha_dust'],
+    minScore: 1200,
+    points: 520,
+    timeBonus: 6.0
+  },
+  {
+    id: 'grand_chef_toast',
+    name: 'グランドシェフ特製プレート',
+    base: 'toast_cooked',
+    ingredients: ['egg_cooked', 'strawberry'],
+    toppings: ['syrup', 'choco_sprinkle'],
+    minScore: 1500,
+    points: 620,
+    timeBonus: 6.5
+  }
+];
+
+const CUSTOMERS = [
+  { name: 'ミミ', avatar: '🐱', bubbleBg: '#FFE4E6' },
+  { name: 'コロ', avatar: '🐶', bubbleBg: '#FEF3C7' },
+  { name: 'ピヨ', avatar: '🐥', bubbleBg: '#E0F2FE' },
+  { name: 'ウサ', avatar: '🐰', bubbleBg: '#FCE7F3' },
+  { name: 'クマ', avatar: '🐻', bubbleBg: '#DCFCE7' },
+  { name: 'キツネ', avatar: '🦊', bubbleBg: '#FFEDD5' }
+];
+
+/* --------------------------------------------------------------------------
+ * 3. ゲーム状態管理
+ * -------------------------------------------------------------------------- */
+const STORAGE_KEY_BEST = 'arcade_chef_best_score_v1';
+const MAX_TIME = 30.0;
+const INITIAL_TIME = 25.0;
+
+const state = {
+  phase: 'start', // 'start' | 'playing' | 'paused' | 'gameover'
+  score: 0,
+  bestScore: Number(localStorage.getItem(STORAGE_KEY_BEST) || 0),
+  timeLeft: INITIAL_TIME,
+  combo: 0,
+  maxCombo: 0,
+  servedCount: 0,
+  tier: 1,
+  elapsedSec: 0,
+  unlockedItemIds: new Set(['pancake_raw', 'pancake_cooked', 'strawberry']),
+
+  // フライパン×2：状態は 'empty' | 'cooking' | 'ready' | 'burnt'
+  // itemId: 焼いている食材ID（例 'pancake_raw' -> 焼き上がり 'pancake_cooked'）
+  // progress: 0.0 〜 1.0（0.65〜1.0が黄金色の適温、1.0超えると焦げ）
+  pans: [
+    { id: 0, state: 'empty', itemId: null, outputId: null, progress: 0, sizzleTimer: 0 },
+    { id: 1, state: 'empty', itemId: null, outputId: null, progress: 0, sizzleTimer: 0 }
+  ],
+
+  // お皿×3：base（文字列IDまたはnull）、ingredients（配列）、toppings（配列）
+  plates: [
+    { id: 0, base: null, ingredients: [], toppings: [] },
+    { id: 1, base: null, ingredients: [], toppings: [] },
+    { id: 2, base: null, ingredients: [], toppings: [] }
+  ],
+
+  // お客さん枠×3
+  // recipe: レシピオブジェクト、patience: 1.0 -> 0.0、maxPatience: 秒数、customer: キャラ情報
+  customers: [null, null, null],
+  customerSpawnCooldown: 0,
+
+  // ドラッグ＆ドロップ状態
+  drag: {
+    active: false,
+    kind: null, // 'topping' | 'plate'
+    payload: null, // toppingId または plateIndex
+    pointerId: null,
+    x: 0,
+    y: 0,
+    startX: 0,
+    startY: 0,
+    bestTargetEl: null,
+    bestTargetData: null
+  },
+
+  lastFrameTime: 0,
+  hitStopTimer: 0,
+  gameoverReason: '営業時間終了！おつかれさまでした！'
+};
+
+/* --------------------------------------------------------------------------
+ * 4. パーティクル・フローティングテキスト演出
+ * -------------------------------------------------------------------------- */
+const fxCanvas = document.getElementById('fx-canvas');
+const fxCtx = fxCanvas.getContext('2d');
+const particles = [];
+
+function resizeFxCanvas(){
+  const shell = document.getElementById('game-shell');
+  if(!shell){return;}
+  const rect = shell.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  fxCanvas.width = Math.floor(rect.width * dpr);
+  fxCanvas.height = Math.floor(rect.height * dpr);
+  fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function spawnParticles(clientX, clientY, colors = ['#FFB020', '#FF5A5F', '#10B981'], count = 14){
+  const shell = document.getElementById('game-shell');
+  const rect = shell.getBoundingClientRect();
+  const x = clientX - rect.left;
+  const y = clientY - rect.top;
+
+  for(let i = 0;i < count;i++){
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+    const speed = 70 + Math.random() * 190;
+    particles.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 60,
+      size: 4 + Math.random() * 5,
+      color: colors[i % colors.length],
+      alpha: 1,
+      life: 0.45 + Math.random() * 0.3,
+      maxLife: 0.75
+    });
+  }
+}
+
+function spawnFloatingText(clientX, clientY, text, color = '#FF5A5F', fontSize = '18px'){
+  const shell = document.getElementById('game-shell');
+  const rect = shell.getBoundingClientRect();
+  const el = document.createElement('div');
+  el.className = 'floating-pop font-display';
+  el.textContent = text;
+  el.style.left = `${Math.max(40, Math.min(rect.width - 40, clientX - rect.left))}px`;
+  el.style.top = `${Math.max(50, Math.min(rect.height - 60, clientY - rect.top))}px`;
+  el.style.color = color;
+  el.style.fontSize = fontSize;
+  shell.appendChild(el);
+  setTimeout(() => {
+    if(el.parentNode){
+      el.parentNode.removeChild(el);
+    }
+  }, 800);
+}
+
+function triggerHitStop(duration = 0.045, shake = true){
+  state.hitStopTimer = Math.max(state.hitStopTimer, duration);
+  if(shake){
+    const shell = document.getElementById('game-shell');
+    shell.classList.remove('shake-active');
+    void shell.offsetWidth;
+    shell.classList.add('shake-active');
+  }
+}
+
+function updateParticles(dt){
+  fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+  for(let i = particles.length - 1;i >= 0;i--){
+    const p = particles[i];
+    p.life -= dt;
+    if(p.life <= 0){
+      particles.splice(i, 1);
+      continue;
+    }
+    p.vy += 460 * dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.alpha = Math.max(0, p.life / p.maxLife);
+
+    fxCtx.save();
+    fxCtx.globalAlpha = p.alpha;
+    fxCtx.fillStyle = p.color;
+    fxCtx.beginPath();
+    fxCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    fxCtx.fill();
+    fxCtx.restore();
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * 5. スコア・解禁・レシピ・お客さんロジック
+ * -------------------------------------------------------------------------- */
+function recomputeUnlocks(){
+  const prevTier = state.tier;
+  const s = state.score;
+
+  Object.values(ITEMS).forEach((item) => {
+    if(s >= item.unlockScore){
+      state.unlockedItemIds.add(item.id);
+    }
+  });
+
+  // ランク（MENU LV）をスコアに応じて1〜6に上昇
+  let newTier = 1;
+  if(s >= 1500){newTier = 6;}
+  else if(s >= 1200){newTier = 5;}
+  else if(s >= 850){newTier = 4;}
+  else if(s >= 550){newTier = 3;}
+  else if(s >= 220){newTier = 2;}
+
+  state.tier = newTier;
+  if(newTier > prevTier && state.phase === 'playing'){
+    SoundEngine.cookedReady();
+    const shellRect = document.getElementById('game-shell').getBoundingClientRect();
+    spawnFloatingText(
+      shellRect.left + shellRect.width * 0.5,
+      shellRect.top + shellRect.height * 0.42,
+      `✨ MENU LV.${newTier} 解禁！`,
+      '#10B981',
+      '22px'
+    );
+    renderIngredientDock();
+  }
+}
+
+function getNextUnlockHintText(){
+  const thresholds = [
+    { score: 120, label: 'バナナ' },
+    { score: 220, label: 'トースト' },
+    { score: 250, label: 'シロップ(D&D)' },
+    { score: 380, label: 'たまご' },
+    { score: 550, label: 'ベリーソース(D&D)' },
+    { score: 850, label: 'チョコスプレー(D&D)' },
+    { score: 1200, label: '抹茶パウダー(D&D)' },
+    { score: 1500, label: '特製プレート' }
+  ];
+  for(const t of thresholds){
+    if(state.score < t.score){
+      return `次の解禁: ${t.score}pt (${t.label})`;
+    }
+  }
+  return 'MAX解禁！全レシピ登場中🔥';
+}
+
+function pickRandomRecipe(){
+  const available = RECIPES.filter((r) => state.score >= r.minScore);
+  // 高スコア帯では最新解禁付近のレシピが出やすいように重み付け
+  const pool = available.length > 0 ? available : [RECIPES[0]];
+  const idx = Math.floor(Math.random() * pool.length);
+  return pool[idx];
+}
+
+function spawnCustomerAt(slotIndex){
+  const recipe = pickRandomRecipe();
+  const charInfo = CUSTOMERS[Math.floor(Math.random() * CUSTOMERS.length)];
+  // 経過時間・スコアに応じて忍耐時間を少し引き締めつつ、最低15秒は確保
+  const maxPatience = Math.max(15.0, 24.0 - Math.min(7.0, state.elapsedSec * 0.06));
+  state.customers[slotIndex] = {
+    slotIndex,
+    recipe,
+    customer: charInfo,
+    patience: maxPatience,
+    maxPatience,
+    justArrived: true
+  };
+  renderCustomers();
+}
+
+function initInitialCustomers(){
+  for(let i = 0;i < 3;i++){
+    spawnCustomerAt(i);
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * 6. 調理（フライパン・お皿・トッピング）操作ロジック
+ * -------------------------------------------------------------------------- */
+function setStatusBanner(msg, isAlert = false){
+  const el = document.getElementById('status-banner');
+  if(!el){return;}
+  el.textContent = msg;
+  if(isAlert){
+    el.className = 'text-[11px] sm:text-xs font-extrabold text-[#BE123C] bg-[#FFE4E6] border-2 border-[#BE123C] rounded-xl px-2.5 py-1 truncate flex-1';
+  }else{
+    el.className = 'text-[11px] sm:text-xs font-extrabold text-[#5C4938] bg-white/80 border-2 border-[#2B2118]/30 rounded-xl px-2.5 py-1 truncate flex-1';
+  }
+}
+
+/**
+ * 食材またはトッピングをタップしたときのスマートアクション：
+ * - 焼く必要がある食材（生地・食パン・たまご）→ 空いているフライパンへ投入！
+ *   （空きがなければ、すでに焼けている完成品があればそれを優先、なければメッセージ）
+ * - 焼き上がりの食材をタップ → 空いているお皿のベースへ（または具材へ）
+ * - すぐ乗せられる具材（いちご・バナナ・目玉焼き）→ ベースがあるお皿、または最初のお皿へ乗せる
+ * - トッピングをタップ → ベースが乗っているお皿へかける（ドラッグ＆ドロップでも可能）
+ */
+function handleIngredientTap(itemId, clientX, clientY){
+  if(state.phase !== 'playing'){return;}
+  const item = ITEMS[itemId];
+  if(!item){return;}
+
+  // 1. 焼く必要がある食材（生生地・食パン・生たまご）
+  if(item.needsCook){
+    const emptyPan = state.pans.find((p) => p.state === 'empty');
+    if(emptyPan){
+      emptyPan.state = 'cooking';
+      emptyPan.itemId = item.id;
+      emptyPan.outputId = item.cookedId;
+      emptyPan.progress = 0;
+      emptyPan.sizzleTimer = 0;
+      SoundEngine.sizzle();
+      spawnParticles(clientX, clientY, ['#FDE68A', '#F59E0B', '#FFFFFF'], 8);
+      setStatusBanner(`${item.name}を焼いています！黄金色になったらタップで回収！`);
+      renderPans();
+      return;
+    }
+
+    // フライパンが埋まっている場合、焼き上がり済みのパンがあれば自動回収して空ける
+    const readyPan = state.pans.find((p) => p.state === 'ready');
+    if(readyPan){
+      collectFromPan(readyPan.id, clientX, clientY);
+      // 続けて新しい食材を投入
+      const nowEmpty = state.pans.find((p) => p.state === 'empty');
+      if(nowEmpty){
+        nowEmpty.state = 'cooking';
+        nowEmpty.itemId = item.id;
+        nowEmpty.outputId = item.cookedId;
+        nowEmpty.progress = 0;
+        SoundEngine.sizzle();
+        renderPans();
+      }
+      return;
+    }
+
+    SoundEngine.errorBuzz();
+    setStatusBanner('フライパンがいっぱいです！焼き上がりをタップして回収しよう！', true);
+    return;
+  }
+
+  // 2. ベース（焼きパンケーキ・こんがりトースト）
+  if(item.category === 'base'){
+    const targetPlate = state.plates.find((pl) => pl.base === null);
+    if(targetPlate){
+      targetPlate.base = item.id;
+      SoundEngine.tap();
+      spawnParticles(clientX, clientY, ['#F59E0B', '#FDE68A'], 8);
+      setStatusBanner(`お皿${targetPlate.id + 1}に「${item.name}」をセット！具材やトッピングを追加しよう！`);
+      renderPlates();
+      return;
+    }
+    SoundEngine.errorBuzz();
+    setStatusBanner('お皿がすべて使用中です！お客さんへ提供するか捨ててください。', true);
+    return;
+  }
+
+  // 3. 具材（いちご・バナナ・目玉焼き）
+  if(item.category === 'ingredient'){
+    // 優先度：ベースがあり、まだその具材が乗っていないお皿 -> ベースがあるお皿 -> 最初のお皿
+    let targetPlate = state.plates.find((pl) => pl.base !== null && !pl.ingredients.includes(item.id));
+    if(!targetPlate){
+      targetPlate = state.plates.find((pl) => pl.base !== null);
+    }
+    if(!targetPlate){
+      targetPlate = state.plates[0];
+    }
+
+    if(targetPlate.ingredients.length >= 3){
+      SoundEngine.errorBuzz();
+      setStatusBanner('お皿の具材がいっぱいです！', true);
+      return;
+    }
+
+    targetPlate.ingredients.push(item.id);
+    SoundEngine.tap();
+    spawnParticles(clientX, clientY, [item.color, '#FFFFFF'], 9);
+    setStatusBanner(`お皿${targetPlate.id + 1}に「${item.name}」を乗せました！`);
+    renderPlates();
+    return;
+  }
+
+  // 4. トッピング（タップでもかけられるようにしつつ、D&Dでもかけられる）
+  if(item.category === 'topping'){
+    const targetPlate = state.plates.find((pl) => pl.base !== null && !pl.toppings.includes(item.id)) || state.plates.find((pl) => pl.base !== null);
+    if(!targetPlate){
+      SoundEngine.errorBuzz();
+      setStatusBanner('先にパンケーキかトーストをお皿に乗せてね！', true);
+      return;
+    }
+    applyToppingToPlate(targetPlate.id, item.id, clientX, clientY);
+  }
+}
+
+/**
+ * フライパンをタップしたときの処理
+ */
+function handlePanTap(panIndex, clientX, clientY){
+  if(state.phase !== 'playing'){return;}
+  const pan = state.pans[panIndex];
+  if(!pan){return;}
+
+  if(pan.state === 'empty'){
+    // 空のフライパンをタップしたら、解禁済みの焼ける食材（生地やトースト）を素早くセット
+    const cookableOrder = ['pancake_raw', 'toast_raw', 'egg_raw'];
+    const candidateId = cookableOrder.find((id) => state.unlockedItemIds.has(id) && ITEMS[id].needsCook);
+    if(candidateId){
+      pan.state = 'cooking';
+      pan.itemId = candidateId;
+      pan.outputId = ITEMS[candidateId].cookedId;
+      pan.progress = 0;
+      SoundEngine.sizzle();
+      spawnParticles(clientX, clientY, ['#FDE68A', '#F59E0B'], 8);
+      setStatusBanner(`${ITEMS[candidateId].name}を焼き始めました！`);
+      renderPans();
+    }
+    return;
+  }
+
+  if(pan.state === 'cooking'){
+    // 調理中のタップで少し火力をブースト（アーケードらしい連打・テンポ感）
+    pan.progress = Math.min(1.25, pan.progress + 0.14);
+    SoundEngine.tap();
+    spawnParticles(clientX, clientY, ['#FF8A4C', '#FDE68A'], 5);
+    if(pan.progress >= 0.65 && pan.progress <= 1.0){
+      pan.state = 'ready';
+      SoundEngine.cookedReady();
+    }
+    renderPans();
+    return;
+  }
+
+  if(pan.state === 'ready'){
+    collectFromPan(panIndex, clientX, clientY);
+    return;
+  }
+
+  if(pan.state === 'burnt'){
+    // 焦げたものをタップで捨ててフライパンを綺麗にする
+    pan.state = 'empty';
+    pan.itemId = null;
+    pan.outputId = null;
+    pan.progress = 0;
+    SoundEngine.tap();
+    spawnParticles(clientX, clientY, ['#9CA3AF', '#6B7280'], 8);
+    setStatusBanner('焦げを片付けました！');
+    renderPans();
+  }
+}
+
+/**
+ * フライパンから焼き上がった食材をお皿へ回収
+ */
+function collectFromPan(panIndex, clientX, clientY){
+  const pan = state.pans[panIndex];
+  if(!pan || pan.state !== 'ready'){return;}
+
+  const outItem = ITEMS[pan.outputId];
+  if(!outItem){return;}
+
+  let placed = false;
+  if(outItem.category === 'base'){
+    const emptyPlate = state.plates.find((pl) => pl.base === null);
+    if(emptyPlate){
+      emptyPlate.base = outItem.id;
+      placed = true;
+      setStatusBanner(`焼き立ての「${outItem.name}」をお皿${emptyPlate.id + 1}に盛り付け！`);
+    }
+  }else{
+    // 目玉焼きなどの具材
+    const targetPlate = state.plates.find((pl) => pl.base !== null && !pl.ingredients.includes(outItem.id)) || state.plates[0];
+    if(targetPlate && targetPlate.ingredients.length < 3){
+      targetPlate.ingredients.push(outItem.id);
+      placed = true;
+      setStatusBanner(`焼き立ての「${outItem.name}」をお皿${targetPlate.id + 1}に乗せました！`);
+    }
+  }
+
+  if(!placed){
+    SoundEngine.errorBuzz();
+    setStatusBanner('お皿がいっぱいです！先にお客さんへ料理を届けよう！', true);
+    return;
+  }
+
+  pan.state = 'empty';
+  pan.itemId = null;
+  pan.outputId = null;
+  pan.progress = 0;
+
+  SoundEngine.cookedReady();
+  spawnParticles(clientX, clientY, ['#10B981', '#FBBF24', '#FFFFFF'], 12);
+  renderPans();
+  renderPlates();
+}
+
+/**
+ * お皿へトッピングを盛り付け
+ */
+function applyToppingToPlate(plateIndex, toppingId, clientX, clientY){
+  const plate = state.plates[plateIndex];
+  const topping = ITEMS[toppingId];
+  if(!plate || !topping){return;}
+
+  if(plate.base === null){
+    SoundEngine.errorBuzz();
+    setStatusBanner('土台（パンケーキやトースト）がないお皿にはかけられません！', true);
+    return;
+  }
+
+  if(!plate.toppings.includes(toppingId)){
+    plate.toppings.push(toppingId);
+  }
+
+  SoundEngine.toppingApplied();
+  spawnParticles(clientX, clientY, [topping.color, '#FDE68A', '#FFFFFF'], 14);
+  spawnFloatingText(clientX, clientY, `${topping.emoji} ${topping.shortName}！`, topping.color, '16px');
+  setStatusBanner(`お皿${plateIndex + 1}に「${topping.name}」をかけました！`);
+  renderPlates();
+}
+
+/**
+ * お皿の中身を破棄（ゴミ箱ボタン）
+ */
+function clearPlate(plateIndex, clientX, clientY){
+  const plate = state.plates[plateIndex];
+  if(!plate){return;}
+  if(plate.base === null && plate.ingredients.length === 0 && plate.toppings.length === 0){return;}
+
+  plate.base = null;
+  plate.ingredients = [];
+  plate.toppings = [];
+  SoundEngine.tap();
+  spawnParticles(clientX, clientY, ['#9CA3AF', '#E5E7EB'], 8);
+  setStatusBanner(`お皿${plateIndex + 1}をリセットしました。`);
+  renderPlates();
+}
+
+/* --------------------------------------------------------------------------
+ * 7. レシピ照合＆お客さんへの提供ロジック
+ * -------------------------------------------------------------------------- */
+function isPlateMatchingRecipe(plate, recipe){
+  if(!plate || !recipe){return false;}
+  if(plate.base !== recipe.base){return false;}
+
+  // 必須具材がすべて含まれているか（余分な具材がないか）
+  const reqIng = [...recipe.ingredients].sort();
+  const curIng = [...plate.ingredients].sort();
+  if(reqIng.length !== curIng.length){return false;}
+  for(let i = 0;i < reqIng.length;i++){
+    if(reqIng[i] !== curIng[i]){return false;}
+  }
+
+  // 必須トッピングがすべて含まれているか
+  const reqTop = [...recipe.toppings].sort();
+  const curTop = [...plate.toppings].sort();
+  if(reqTop.length !== curTop.length){return false;}
+  for(let i = 0;i < reqTop.length;i++){
+    if(reqTop[i] !== curTop[i]){return false;}
+  }
+
+  return true;
+}
+
+function getMatchedCustomerIndex(plate){
+  // 残り忍耐時間が短いお客さんを優先してマッチさせる（アーケードらしい爽快な救済）
+  let bestIdx = -1;
+  let lowestPatience = Infinity;
+  for(let i = 0;i < state.customers.length;i++){
+    const cust = state.customers[i];
+    if(!cust){continue;}
+    if(isPlateMatchingRecipe(plate, cust.recipe)){
+      if(cust.patience < lowestPatience){
+        lowestPatience = cust.patience;
+        bestIdx = i;
+      }
+    }
+  }
+  return bestIdx;
+}
+
+/**
+ * お皿をお客さんへ提供（ドラッグ＆ドロップ完了時）
+ */
+function servePlateToCustomer(plateIndex, customerIndex, clientX, clientY){
+  if(state.phase !== 'playing'){return;}
+  const plate = state.plates[plateIndex];
+  const cust = state.customers[customerIndex];
+  if(!plate || !cust){return;}
+
+  if(!isPlateMatchingRecipe(plate, cust.recipe)){
+    // 注文と異なる料理を渡した場合
+    state.combo = 0;
+    SoundEngine.errorBuzz();
+    triggerHitStop(0.04, true);
+    spawnFloatingText(clientX, clientY, '注文と違うよ！💦', '#EF4444', '17px');
+    setStatusBanner(`「${cust.recipe.name}」と内容が合いません！注文カードを確認しよう！`, true);
+    renderHud();
+    return;
+  }
+
+  // 提供成功！
+  state.combo += 1;
+  if(state.combo > state.maxCombo){
+    state.maxCombo = state.combo;
+  }
+  state.servedCount += 1;
+
+  const comboMult = 1 + Math.min(2.5, (state.combo - 1) * 0.15);
+  const patienceBonus = Math.round((cust.patience / cust.maxPatience) * 80);
+  const earned = Math.round((cust.recipe.points + patienceBonus) * comboMult);
+
+  state.score += earned;
+  if(state.score > state.bestScore){
+    state.bestScore = state.score;
+    localStorage.setItem(STORAGE_KEY_BEST, String(state.bestScore));
+  }
+
+  // 残り時間ゲージ回復（コンボボーナスあり）
+  const timeGain = Math.min(7.5, cust.recipe.timeBonus + Math.min(2.0, (state.combo - 1) * 0.25));
+  state.timeLeft = Math.min(MAX_TIME, state.timeLeft + timeGain);
+
+  // お皿を空にし、新しいお客さんを呼ぶ
+  plate.base = null;
+  plate.ingredients = [];
+  plate.toppings = [];
+  state.customers[customerIndex] = null;
+  state.customerSpawnCooldown = 0.55;
+
+  SoundEngine.serveSuccess(state.combo);
+  triggerHitStop(0.035, false);
+  spawnParticles(clientX, clientY, ['#FF5A5F', '#FFB020', '#10B981', '#EC4899'], 20);
+  spawnFloatingText(clientX, clientY - 12, `+${earned}pt  +${timeGain.toFixed(1)}s!`, '#10B981', '20px');
+  setStatusBanner(`ナイス提供！${cust.customer.name}が大満足！（コンボ x${state.combo}）`);
+
+  recomputeUnlocks();
+  renderHud();
+  renderCustomers();
+  renderPlates();
+}
+
+/* --------------------------------------------------------------------------
+ * 8. ドラッグ＆ドロップシステム（pointerdown -> pointermove -> pointerup）
+ *    ＋ 最も近い有効ドロップターゲットの近傍スナップ判定
+ * -------------------------------------------------------------------------- */
+const dragGhost = document.getElementById('drag-ghost');
+
+function clearDragHighlights(){
+  document.querySelectorAll('.snap-target-active, .snap-serve-active').forEach((el) => {
+    el.classList.remove('snap-target-active', 'snap-serve-active');
+  });
+}
+
+/**
+ * 現在のポインター座標 (x, y) に対して、有効なドロップターゲット群から
+ * 一定範囲内で最も近いターゲットを1つ見つける
+ */
+function findNearestDropTarget(kind, x, y){
+  const maxSnapRadius = kind === 'topping' ? 115 : 135;
+  let bestEl = null;
+  let bestData = null;
+  let bestDist = maxSnapRadius;
+
+  if(kind === 'topping'){
+    // トッピングは「ベースが乗っているお皿」が有効ターゲット
+    for(let i = 0;i < state.plates.length;i++){
+      const plate = state.plates[i];
+      if(plate.base === null){continue;}
+      const el = document.getElementById(`plate-${i}`);
+      if(!el){continue;}
+      const rect = el.getBoundingClientRect();
+      const cx = rect.left + rect.width * 0.5;
+      const cy = rect.top + rect.height * 0.5;
+      const dist = Math.hypot(x - cx, y - cy);
+      if(dist < bestDist){
+        bestDist = dist;
+        bestEl = el;
+        bestData = { type: 'plate', index: i };
+      }
+    }
+  }else if(kind === 'plate'){
+    // 完成したお皿はお客さん枠が有効ターゲット
+    for(let i = 0;i < state.customers.length;i++){
+      const cust = state.customers[i];
+      if(!cust){continue;}
+      const el = document.getElementById(`customer-slot-${i}`);
+      if(!el){continue;}
+      const rect = el.getBoundingClientRect();
+      const cx = rect.left + rect.width * 0.5;
+      const cy = rect.top + rect.height * 0.5;
+      const dist = Math.hypot(x - cx, y - cy);
+      if(dist < bestDist){
+        bestDist = dist;
+        bestEl = el;
+        bestData = { type: 'customer', index: i };
+      }
+    }
+  }
+
+  return { el: bestEl, data: bestData, dist: bestDist };
+}
+
+function updateDragGhostPosition(x, y){
+  dragGhost.style.left = `${x}px`;
+  dragGhost.style.top = `${y}px`;
+}
+
+function startDrag(kind, payload, pointerId, x, y, ghostHtml){
+  if(state.phase !== 'playing'){return;}
+  state.drag.active = true;
+  state.drag.kind = kind;
+  state.drag.payload = payload;
+  state.drag.pointerId = pointerId;
+  state.drag.x = x;
+  state.drag.y = y;
+  state.drag.startX = x;
+  state.drag.startY = y;
+  state.drag.bestTargetEl = null;
+  state.drag.bestTargetData = null;
+
+  dragGhost.innerHTML = ghostHtml;
+  dragGhost.classList.remove('hidden');
+  updateDragGhostPosition(x, y);
+  SoundEngine.pickDrag();
+}
+
+function handleGlobalPointerMove(e){
+  if(!state.drag.active || e.pointerId !== state.drag.pointerId){return;}
+  const x = e.clientX;
+  const y = e.clientY;
+  state.drag.x = x;
+  state.drag.y = y;
+
+  const nearest = findNearestDropTarget(state.drag.kind, x, y);
+
+  // 最も近いターゲットがあれば、少し磁力のようにスナップ寄りに見せる
+  if(nearest.el && nearest.data){
+    const rect = nearest.el.getBoundingClientRect();
+    const tcx = rect.left + rect.width * 0.5;
+    const tcy = rect.top + rect.height * 0.5;
+    const pull = 0.25;
+    updateDragGhostPosition(x + (tcx - x) * pull, y + (tcy - y) * pull);
+  }else{
+    updateDragGhostPosition(x, y);
+  }
+
+  clearDragHighlights();
+  if(nearest.el && nearest.data){
+    const highlightClass = state.drag.kind === 'topping' ? 'snap-target-active' : 'snap-serve-active';
+    nearest.el.classList.add(highlightClass);
+    state.drag.bestTargetEl = nearest.el;
+    state.drag.bestTargetData = nearest.data;
+  }else{
+    state.drag.bestTargetEl = null;
+    state.drag.bestTargetData = null;
+  }
+}
+
+function handleGlobalPointerUp(e){
+  if(!state.drag.active || e.pointerId !== state.drag.pointerId){return;}
+  const x = e.clientX;
+  const y = e.clientY;
+  const movedDist = Math.hypot(x - state.drag.startX, y - state.drag.startY);
+  const kind = state.drag.kind;
+  const payload = state.drag.payload;
+  const targetData = state.drag.bestTargetData;
+
+  // ドラッグ状態リセット
+  state.drag.active = false;
+  state.drag.kind = null;
+  state.drag.payload = null;
+  state.drag.pointerId = null;
+  state.drag.bestTargetEl = null;
+  state.drag.bestTargetData = null;
+  dragGhost.classList.add('hidden');
+  clearDragHighlights();
+
+  if(kind === 'topping'){
+    if(targetData && targetData.type === 'plate'){
+      applyToppingToPlate(targetData.index, payload, x, y);
+    }else if(movedDist < 10){
+      // ほとんど動かさずタップとして離した場合もサポート
+      handleIngredientTap(payload, x, y);
+    }
+  }else if(kind === 'plate'){
+    if(targetData && targetData.type === 'customer'){
+      servePlateToCustomer(payload, targetData.index, x, y);
+    }else if(movedDist < 10){
+      // お皿をタップした場合：マッチするお客さんがいれば自動提供ガイド、なければ状態案内
+      const plate = state.plates[payload];
+      if(plate && plate.base !== null){
+        const matchCustIdx = getMatchedCustomerIndex(plate);
+        if(matchCustIdx !== -1){
+          servePlateToCustomer(payload, matchCustIdx, x, y);
+        }else{
+          SoundEngine.tap();
+          setStatusBanner(`お皿${payload + 1}を「お客さん」へドラッグして渡そう！`);
+        }
+      }
+    }
+  }
+}
+
+window.addEventListener('pointermove', handleGlobalPointerMove, { passive: true });
+window.addEventListener('pointerup', handleGlobalPointerUp);
+window.addEventListener('pointercancel', handleGlobalPointerUp);
+
+/* --------------------------------------------------------------------------
+ * 9. UI描画（HUD・お客さん・フライパン・お皿・食材ドック）
+ * -------------------------------------------------------------------------- */
+function renderHud(){
+  document.getElementById('hud-score').textContent = state.score.toLocaleString();
+  document.getElementById('hud-best').textContent = state.bestScore.toLocaleString();
+  document.getElementById('hud-tier').textContent = String(state.tier);
+
+  const comboBadge = document.getElementById('hud-combo-badge');
+  const comboEl = document.getElementById('hud-combo');
+  if(state.combo >= 2){
+    comboBadge.classList.remove('hidden');
+    comboEl.textContent = `x${state.combo}`;
+  }else{
+    comboBadge.classList.add('hidden');
+  }
+
+  // 残り時間ゲージUI
+  const ratio = Math.max(0, Math.min(1, state.timeLeft / MAX_TIME));
+  const fillEl = document.getElementById('timer-bar-fill');
+  const timeTextEl = document.getElementById('hud-time-text');
+  const timerContainer = document.getElementById('timer-bar-container');
+
+  fillEl.style.width = `${(ratio * 100).toFixed(1)}%`;
+  timeTextEl.textContent = `${Math.max(0, state.timeLeft).toFixed(1)}s`;
+
+  if(state.timeLeft <= 6.0 && state.phase === 'playing'){
+    timerContainer.classList.add('timer-urgent');
+    timeTextEl.classList.add('text-[#DC2626]');
+  }else{
+    timerContainer.classList.remove('timer-urgent');
+    timeTextEl.classList.remove('text-[#DC2626]');
+  }
+}
+
+function renderCustomers(){
+  const container = document.getElementById('customer-slots');
+  if(!container){return;}
+  container.innerHTML = '';
+
+  for(let i = 0;i < 3;i++){
+    const cust = state.customers[i];
+    const slot = document.createElement('div');
+    slot.id = `customer-slot-${i}`;
+    slot.className = 'relative bg-white/95 rounded-2xl border-3 border-[#2B2118] p-2 shadow-[0_4px_0_#2B2118] flex flex-col justify-between min-h-[104px] transition-all';
+
+    if(!cust){
+      slot.innerHTML = `
+        <div class="flex-1 flex flex-col items-center justify-center text-[#9CA3AF] text-xs font-bold">
+          <span class="text-xl mb-0.5">🚶</span>
+          <span>次のゲスト...</span>
+        </div>
+      `;
+      container.appendChild(slot);
+      continue;
+    }
+
+    const pRatio = Math.max(0, Math.min(1, cust.patience / cust.maxPatience));
+    const pColor = pRatio > 0.5 ? '#10B981' : (pRatio > 0.25 ? '#F59E0B' : '#EF4444');
+    const r = cust.recipe;
+
+    // 必要素材アイコン一覧
+    const reqIcons = [];
+    if(r.base && ITEMS[r.base]){
+      reqIcons.push(`<span title="${ITEMS[r.base].name}" class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#FFF2D6] border border-[#2B2118]/30 text-sm">${ITEMS[r.base].emoji}</span>`);
+    }
+    r.ingredients.forEach((ingId) => {
+      if(ITEMS[ingId]){
+        reqIcons.push(`<span title="${ITEMS[ingId].name}" class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#FCE7F3] border border-[#2B2118]/30 text-sm">${ITEMS[ingId].emoji}</span>`);
+      }
+    });
+    r.toppings.forEach((topId) => {
+      if(ITEMS[topId]){
+        reqIcons.push(`<span title="${ITEMS[topId].name}" class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#E0F2FE] border border-[#2B2118]/30 text-sm relative">🍯<span class="sr-only">${ITEMS[topId].name}</span></span>`);
+      }
+    });
+
+    // トッピング名をわかりやすく小バッジで表示
+    const topLabels = r.toppings.map((tid) => ITEMS[tid] ? ITEMS[tid].shortName : '').filter(Boolean);
+    const topTextHtml = topLabels.length > 0
+      ? `<div class="text-[10px] font-black text-[#0369A1] bg-[#E0F2FE] rounded-md px-1.5 py-0.5 mt-0.5 truncate">+${topLabels.join(',')}</div>`
+      : '';
+
+    slot.innerHTML = `
+      <div class="flex items-center justify-between gap-1 mb-1">
+        <div class="flex items-center gap-1 min-w-0">
+          <span class="text-xl leading-none">${cust.customer.avatar}</span>
+          <span class="text-[11px] font-black text-[#2B2118] truncate">${cust.customer.name}</span>
+        </div>
+        <span class="font-display text-[11px] font-bold text-[#D97706]">+${r.points}</span>
+      </div>
+
+      <div class="text-[10px] font-extrabold text-[#4B3B2C] leading-tight truncate">${r.name}</div>
+      <div class="flex items-center flex-wrap gap-1 my-1">${reqIcons.join('')}</div>
+      ${topTextHtml}
+
+      <!-- 客の待ち時間ゲージ -->
+      <div class="w-full h-2 bg-[#E5E7EB] rounded-full overflow-hidden border border-[#2B2118]/40 mt-1">
+        <div class="h-full transition-[width] duration-75" style="width:${(pRatio * 100).toFixed(0)}%;background:${pColor};"></div>
+      </div>
+    `;
+
+    container.appendChild(slot);
+  }
+}
+
+function renderPans(){
+  for(let i = 0;i < state.pans.length;i++){
+    const pan = state.pans[i];
+    const el = document.getElementById(`pan-${i}`);
+    if(!el){return;}
+
+    // 古いイベントリスナーを避けるため onclick を上書き
+    el.onclick = (e) => handlePanTap(i, e.clientX, e.clientY);
+
+    if(pan.state === 'empty'){
+      el.className = 'pan-slot relative bg-[#F9FAFB] rounded-2xl border-3 border-dashed border-[#2B2118]/50 p-2 flex items-center justify-between gap-2 cursor-pointer transition-transform hover:bg-white';
+      el.innerHTML = `
+        <div class="flex items-center gap-2">
+          <span class="text-2xl opacity-70">🍳</span>
+          <div>
+            <div class="text-xs font-black text-[#5C4938]">フライパン #${i + 1}</div>
+            <div class="text-[10px] font-bold text-[#8A7664]">タップで生地を焼く</div>
+          </div>
+        </div>
+        <span class="text-[10px] font-black bg-[#FFF2D6] border border-[#2B2118] rounded-lg px-2 py-0.5">空</span>
+      `;
+      continue;
+    }
+
+    const srcItem = ITEMS[pan.itemId];
+    const pct = Math.min(100, Math.round((pan.progress / 1.0) * 100));
+
+    if(pan.state === 'cooking'){
+      el.className = 'pan-slot relative bg-[#FFFBEB] rounded-2xl border-3 border-[#2B2118] p-2 shadow-[0_4px_0_#2B2118] flex items-center justify-between gap-2 cursor-pointer transition-transform';
+      el.innerHTML = `
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <span class="text-2xl animate-bounce">${srcItem ? srcItem.emoji : '🍳'}</span>
+          <div class="min-w-0 flex-1">
+            <div class="text-[11px] font-black text-[#92400E] truncate">焼き中... (${pct}%)</div>
+            <div class="w-full h-2.5 bg-[#FDE68A] rounded-full border border-[#2B2118] overflow-hidden mt-1">
+              <div class="h-full bg-[#F59E0B] transition-[width] duration-75" style="width:${pct}%"></div>
+            </div>
+          </div>
+        </div>
+        <span class="text-[10px] font-black bg-[#FDE68A] border border-[#2B2118] rounded-lg px-1.5 py-0.5 shrink-0">🔥</span>
+      `;
+    }else if(pan.state === 'ready'){
+      el.className = 'pan-slot relative bg-[#ECFDF5] rounded-2xl border-3 border-[#10B981] p-2 shadow-[0_4px_0_#065F46] flex items-center justify-between gap-2 cursor-pointer pop-bounce';
+      el.innerHTML = `
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <span class="text-2xl">${ITEMS[pan.outputId] ? ITEMS[pan.outputId].emoji : '✨'}</span>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-black text-[#047857] truncate">焼き上がり！</div>
+            <div class="text-[10px] font-extrabold text-[#065F46]">タップでお皿へ！</div>
+          </div>
+        </div>
+        <span class="text-[10px] font-black bg-[#10B981] text-white border border-[#2B2118] rounded-lg px-2 py-0.5 shrink-0">GET!</span>
+      `;
+    }else if(pan.state === 'burnt'){
+      el.className = 'pan-slot relative bg-[#FEE2E2] rounded-2xl border-3 border-[#DC2626] p-2 shadow-[0_4px_0_#991B1B] flex items-center justify-between gap-2 cursor-pointer';
+      el.innerHTML = `
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <span class="text-2xl">🖤</span>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-black text-[#B91C1C] truncate">焦げちゃった！</div>
+            <div class="text-[10px] font-bold text-[#991B1B]">タップで捨てる</div>
+          </div>
+        </div>
+        <span class="text-[10px] font-black bg-[#DC2626] text-white rounded-lg px-2 py-0.5 shrink-0">焦げ</span>
+      `;
+    }
+  }
+}
+
+function renderPlates(){
+  for(let i = 0;i < state.plates.length;i++){
+    const plate = state.plates[i];
+    const el = document.getElementById(`plate-${i}`);
+    if(!el){return;}
+
+    const hasContent = plate.base !== null || plate.ingredients.length > 0 || plate.toppings.length > 0;
+    const matchedCustIdx = hasContent ? getMatchedCustomerIndex(plate) : -1;
+    const isReadyToServe = matchedCustIdx !== -1;
+
+    el.className = isReadyToServe
+      ? 'plate-slot relative bg-gradient-to-b from-[#ECFDF5] to-white rounded-2xl border-3 border-[#10B981] p-1.5 shadow-[0_4px_0_#059669] flex flex-col items-center justify-between transition-all cursor-grab active:cursor-grabbing'
+      : 'plate-slot relative bg-white rounded-2xl border-3 border-[#2B2118] p-1.5 shadow-[0_4px_0_#2B2118] flex flex-col items-center justify-between transition-all ' + (hasContent ? 'cursor-grab active:cursor-grabbing' : '');
+
+    const baseItem = plate.base ? ITEMS[plate.base] : null;
+    const ingHtml = plate.ingredients.map((id) => ITEMS[id] ? `<span class="text-lg leading-none">${ITEMS[id].emoji}</span>` : '').join('');
+    const topHtml = plate.toppings.map((id) => ITEMS[id] ? `<span class="text-[10px] font-black bg-[#E0F2FE] text-[#0369A1] border border-[#0284C7]/40 rounded px-1">${ITEMS[id].shortName}</span>` : '').join('');
+
+    el.innerHTML = `
+      <div class="w-full flex items-center justify-between text-[10px] font-black px-1">
+        <span class="text-[#78685A]">皿#${i + 1}</span>
+        ${isReadyToServe
+          ? '<span class="bg-[#10B981] text-white rounded-full px-1.5 py-0.2 text-[9px] animate-pulse">提供OK!</span>'
+          : (hasContent ? '<span class="text-[#9A7B5C] text-[9px]">D&amp;Dで渡す</span>' : '<span class="text-[#C7B9A8] text-[9px]">空</span>')}
+      </div>
+
+      <div class="flex-1 w-full flex flex-col items-center justify-center my-0.5">
+        ${baseItem
+          ? `
+            <div class="relative flex items-center justify-center">
+              <span class="text-3xl sm:text-4xl leading-none">${baseItem.emoji}</span>
+              <div class="flex items-center gap-0.5 ml-0.5">${ingHtml}</div>
+            </div>
+            <div class="text-[10px] font-extrabold text-[#3B2E22] mt-0.5 truncate max-w-full">${baseItem.shortName}</div>
+          `
+          : (plate.ingredients.length > 0
+            ? `<div class="flex items-center gap-1">${ingHtml}</div><div class="text-[10px] font-bold text-[#78685A] mt-0.5">具材のみ</div>`
+            : `<div class="w-12 h-7 rounded-full border-2 border-dashed border-[#D6C7B2] flex items-center justify-center text-[10px] font-bold text-[#B5A490]">お皿</div>`
+          )
+        }
+      </div>
+
+      <div class="w-full flex flex-wrap items-center justify-center gap-0.5 min-h-[16px]">
+        ${topHtml}
+      </div>
+    `;
+
+    // お皿をドラッグしてお客さんへ渡すための pointerdown 設定
+    el.onpointerdown = (e) => {
+      if(state.phase !== 'playing'){return;}
+      if(!hasContent){return;}
+      // 左クリックまたはタッチのみ
+      if(e.pointerType === 'mouse' && e.button !== 0){return;}
+
+      const ghostInner = `
+        <div class="bg-white/95 border-3 border-[#10B981] rounded-2xl px-3 py-2 flex items-center gap-1.5 shadow-xl">
+          <span class="text-3xl">${baseItem ? baseItem.emoji : '🍽️'}</span>
+          <span class="text-xl">${plate.ingredients.map((id) => ITEMS[id] ? ITEMS[id].emoji : '').join('')}</span>
+          ${plate.toppings.length > 0 ? `<span class="text-xs font-black bg-[#E0F2FE] text-[#0369A1] px-1.5 py-0.5 rounded-md">+${plate.toppings.length}</span>` : ''}
+        </div>
+      `;
+      startDrag('plate', i, e.pointerId, e.clientX, e.clientY, ghostInner);
+    };
+  }
+}
+
+function renderIngredientDock(){
+  const dock = document.getElementById('ingredient-dock');
+  const hintEl = document.getElementById('next-unlock-hint');
+  if(!dock){return;}
+
+  if(hintEl){
+    hintEl.textContent = getNextUnlockHintText();
+  }
+
+  // ドックに表示する代表アイテム順
+  const dockOrder = [
+    'pancake_raw',
+    'strawberry',
+    'banana',
+    'toast_raw',
+    'syrup',
+    'egg_raw',
+    'berry_sauce',
+    'choco_sprinkle',
+    'matcha_dust'
+  ];
+
+  dock.innerHTML = '';
+
+  dockOrder.forEach((id) => {
+    const item = ITEMS[id];
+    if(!item){return;}
+    const unlocked = state.unlockedItemIds.has(id);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+
+    if(!unlocked){
+      btn.className = 'bg-[#2B2118]/25 border-2 border-[#2B2118]/40 rounded-xl py-1.5 px-1 flex flex-col items-center justify-center text-[#2B2118]/60 cursor-not-allowed';
+      btn.innerHTML = `
+        <span class="text-base leading-none">🔒</span>
+        <span class="text-[9px] font-black mt-0.5">${item.unlockScore}pt</span>
+      `;
+      dock.appendChild(btn);
+      return;
+    }
+
+    const isTopping = item.category === 'topping';
+    btn.className = isTopping
+      ? 'arcade-btn bg-[#E0F2FE] rounded-xl py-1.5 px-1 flex flex-col items-center justify-center cursor-grab active:cursor-grabbing'
+      : 'arcade-btn bg-[#FFF8EC] rounded-xl py-1.5 px-1 flex flex-col items-center justify-center';
+
+    btn.innerHTML = `
+      <span class="text-xl leading-none">${item.emoji}</span>
+      <span class="text-[10px] font-black text-[#2B2118] mt-0.5 truncate max-w-full">${item.shortName}</span>
+      ${isTopping ? '<span class="text-[8px] font-black text-[#0369A1] leading-none">D&amp;D可</span>' : ''}
+    `;
+
+    // トッピングはドラッグ＆ドロップでお皿へかけられるようにする
+    if(isTopping){
+      btn.onpointerdown = (e) => {
+        if(state.phase !== 'playing'){return;}
+        if(e.pointerType === 'mouse' && e.button !== 0){return;}
+        const ghostInner = `
+          <div class="bg-[#E0F2FE] border-3 border-[#0284C7] rounded-full px-3 py-1.5 flex items-center gap-1 shadow-lg">
+            <span class="text-2xl">${item.emoji}</span>
+            <span class="text-xs font-black text-[#0369A1]">${item.shortName}</span>
+          </div>
+        `;
+        startDrag('topping', id, e.pointerId, e.clientX, e.clientY, ghostInner);
+      };
+    }
+
+    // タップ操作（焼く／お皿へ乗せる／トッピングをかける）
+    btn.onclick = (e) => {
+      if(state.drag.active){return;}
+      handleIngredientTap(id, e.clientX, e.clientY);
+    };
+
+    dock.appendChild(btn);
+  });
+}
+
+/* --------------------------------------------------------------------------
+ * 10. ゲームループ＆フェーズ制御
+ * -------------------------------------------------------------------------- */
+function startNewGame(){
+  state.phase = 'playing';
+  state.score = 0;
+  state.timeLeft = INITIAL_TIME;
+  state.combo = 0;
+  state.maxCombo = 0;
+  state.servedCount = 0;
+  state.tier = 1;
+  state.elapsedSec = 0;
+  state.unlockedItemIds = new Set(['pancake_raw', 'pancake_cooked', 'strawberry']);
+  state.customerSpawnCooldown = 0;
+  state.hitStopTimer = 0;
+
+  state.pans = [
+    { id: 0, state: 'empty', itemId: null, outputId: null, progress: 0, sizzleTimer: 0 },
+    { id: 1, state: 'empty', itemId: null, outputId: null, progress: 0, sizzleTimer: 0 }
+  ];
+
+  state.plates = [
+    { id: 0, base: null, ingredients: [], toppings: [] },
+    { id: 1, base: null, ingredients: [], toppings: [] },
+    { id: 2, base: null, ingredients: [], toppings: [] }
+  ];
+
+  state.customers = [null, null, null];
+  initInitialCustomers();
+
+  document.getElementById('overlay-start').classList.add('hidden');
+  document.getElementById('overlay-pause').classList.add('hidden');
+  document.getElementById('overlay-gameover').classList.add('hidden');
+
+  setStatusBanner('注文に合わせて料理を作ろう！トッピングとお皿はドラッグで移動！');
+  renderHud();
+  renderPans();
+  renderPlates();
+  renderIngredientDock();
+
+  state.lastFrameTime = performance.now();
+}
+
+function pauseGame(){
+  if(state.phase !== 'playing'){return;}
+  state.phase = 'paused';
+  document.getElementById('overlay-pause').classList.remove('hidden');
+}
+
+function resumeGame(){
+  if(state.phase !== 'paused'){return;}
+  state.phase = 'playing';
+  state.lastFrameTime = performance.now();
+  document.getElementById('overlay-pause').classList.add('hidden');
+}
+
+function triggerGameOver(reason){
+  if(state.phase === 'gameover'){return;}
+  state.phase = 'gameover';
+  state.gameoverReason = reason || '営業時間終了！おつかれさまでした！';
+
+  if(state.score > state.bestScore){
+    state.bestScore = state.score;
+    localStorage.setItem(STORAGE_KEY_BEST, String(state.bestScore));
+  }
+
+  SoundEngine.gameOver();
+  renderHud();
+
+  const isNewRecord = state.score > 0 && state.score >= state.bestScore;
+  const badge = document.getElementById('new-record-badge');
+  if(isNewRecord){
+    badge.classList.remove('hidden');
+  }else{
+    badge.classList.add('hidden');
+  }
+
+  document.getElementById('gameover-reason').textContent = state.gameoverReason;
+  document.getElementById('final-score').textContent = state.score.toLocaleString();
+  document.getElementById('final-best').textContent = state.bestScore.toLocaleString();
+  document.getElementById('stat-served').textContent = String(state.servedCount);
+  document.getElementById('stat-max-combo').textContent = String(state.maxCombo);
+  document.getElementById('stat-max-tier').textContent = String(state.tier);
+  document.getElementById('start-best-score').textContent = state.bestScore.toLocaleString();
+
+  document.getElementById('overlay-gameover').classList.remove('hidden');
+}
+
+function updatePlaying(dt){
+  state.elapsedSec += dt;
+
+  // 残り時間ゲージ減少
+  state.timeLeft -= dt;
+  if(state.timeLeft <= 0){
+    state.timeLeft = 0;
+    triggerGameOver('残り時間ゲージが0になりました！');
+    return;
+  }
+
+  // フライパン調理進行（経過時間とともに少し焼きスピードが上がる）
+  const cookSpeed = 0.34 + Math.min(0.22, state.elapsedSec * 0.0022);
+  let panChanged = false;
+
+  for(let i = 0;i < state.pans.length;i++){
+    const pan = state.pans[i];
+    if(pan.state === 'cooking'){
+      pan.progress += cookSpeed * dt;
+      pan.sizzleTimer -= dt;
+      if(pan.sizzleTimer <= 0){
+        pan.sizzleTimer = 0.65;
+      }
+
+      if(pan.progress >= 0.65 && pan.progress < 1.05){
+        pan.state = 'ready';
+        panChanged = true;
+        SoundEngine.cookedReady();
+      }else if(pan.progress >= 1.05){
+        pan.state = 'burnt';
+        panChanged = true;
+        SoundEngine.burnAlert();
+        setStatusBanner(`フライパン#${i + 1}の食材が焦げました！タップで捨てよう！`, true);
+      }
+    }else if(pan.state === 'ready'){
+      // 焼き上がり放置で焦げ移行（アーケードらしい緊張感）
+      pan.progress += cookSpeed * 0.55 * dt;
+      if(pan.progress >= 1.28){
+        pan.state = 'burnt';
+        panChanged = true;
+        SoundEngine.burnAlert();
+        setStatusBanner(`焼き上がりを放置して焦げちゃった！`, true);
+      }
+    }
+  }
+
+  // お客さんの待ち時間進行＆補充
+  let customerChanged = false;
+  for(let i = 0;i < state.customers.length;i++){
+    const cust = state.customers[i];
+    if(!cust){continue;}
+    cust.patience -= dt;
+    if(cust.patience <= 0){
+      // お客さんが帰ってしまうとコンボリセット＆時間少しペナルティ
+      state.customers[i] = null;
+      state.combo = 0;
+      state.timeLeft = Math.max(0, state.timeLeft - 1.5);
+      customerChanged = true;
+      SoundEngine.errorBuzz();
+      setStatusBanner(`${cust.customer.name}が待ちきれずに帰ってしまいました…（-1.5s）`, true);
+    }
+  }
+
+  if(state.customerSpawnCooldown > 0){
+    state.customerSpawnCooldown -= dt;
+  }
+  const emptyCustIdx = state.customers.findIndex((c) => c === null);
+  if(emptyCustIdx !== -1 && state.customerSpawnCooldown <= 0){
+    spawnCustomerAt(emptyCustIdx);
+    state.customerSpawnCooldown = 0.4;
+    customerChanged = true;
+  }
+
+  renderHud();
+  if(panChanged){
+    renderPans();
+  }
+  if(customerChanged){
+    renderCustomers();
+  }else if(state.customers.some((c) => c !== null)){
+    // 待ち時間バーだけ軽量更新
+    renderCustomers();
+  }
+}
+
+function gameLoop(now){
+  requestAnimationFrame(gameLoop);
+
+  if(!state.lastFrameTime){
+    state.lastFrameTime = now;
+  }
+  const rawDt = (now - state.lastFrameTime) / 1000;
+  state.lastFrameTime = now;
+  const dt = Math.min(0.05, Math.max(0, rawDt));
+
+  updateParticles(dt);
+
+  if(state.hitStopTimer > 0){
+    state.hitStopTimer -= dt;
+    return;
+  }
+
+  if(state.phase === 'playing'){
+    updatePlaying(dt);
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * 11. ボタンイベントバインド＆初期化
+ * -------------------------------------------------------------------------- */
+function bindEvents(){
+  document.getElementById('btn-start').addEventListener('click', () => {
+    SoundEngine.tap();
+    startNewGame();
+  });
+
+  document.getElementById('btn-pause').addEventListener('click', () => {
+    if(state.phase === 'playing'){
+      SoundEngine.tap();
+      pauseGame();
+    }else if(state.phase === 'paused'){
+      SoundEngine.tap();
+      resumeGame();
+    }
+  });
+
+  document.getElementById('btn-resume').addEventListener('click', () => {
+    SoundEngine.tap();
+    resumeGame();
+  });
+
+  document.getElementById('btn-restart-pause').addEventListener('click', () => {
+    SoundEngine.tap();
+    startNewGame();
+  });
+
+  document.getElementById('btn-retry').addEventListener('click', () => {
+    SoundEngine.tap();
+    startNewGame();
+  });
+
+  document.getElementById('btn-sound').addEventListener('click', () => {
+    const on = SoundEngine.toggle();
+    document.getElementById('sound-icon').textContent = on ? '🔊' : '🔇';
+  });
+
+  // ゴミ箱ボタン：中身がある最初のお皿（またはお皿#1）をクリア
+  document.getElementById('btn-trash').addEventListener('click', (e) => {
+    if(state.phase !== 'playing'){return;}
+    const targetIdx = state.plates.findIndex(
+      (pl) => pl.base !== null || pl.ingredients.length > 0 || pl.toppings.length > 0
+    );
+    if(targetIdx !== -1){
+      clearPlate(targetIdx, e.clientX, e.clientY);
+    }else{
+      SoundEngine.tap();
+      setStatusBanner('捨てられるお皿の中身はありません。');
+    }
+  });
+
+  window.addEventListener('resize', resizeFxCanvas);
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  resizeFxCanvas();
+  document.getElementById('start-best-score').textContent = state.bestScore.toLocaleString();
+  renderHud();
+  initInitialCustomers();
+  renderPans();
+  renderPlates();
+  renderIngredientDock();
+  bindEvents();
+  requestAnimationFrame(gameLoop);
+});
+</script>
+</body>
+</html>
