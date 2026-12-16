@@ -1913,6 +1913,8 @@ const Monoze = [
     }
 ]
 
+
+
 const Acts = [
     {
         name:'斬る',
@@ -2073,7 +2075,6 @@ const Acts = [
         }
     }
 ]
-
 const Mags = [
     {
         name:'heal',
@@ -2318,6 +2319,7 @@ const Mags = [
     }, 
 ]
 
+const Items = [];
 const Equips = [
     {
         no:1,

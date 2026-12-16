@@ -206,9 +206,9 @@ homF.start = async() => {
 
     makePlayer(name);
     rpgF.hasSet([
-        ["アスピリン", 3],
-        ["ルル", 1],
-        ["投げナイフ", 3],
+        ["tool:アスピリン", 3],
+        ["tool:ルル", 1],
+        ["tool:投げナイフ", 3],
     ])
 
     mainF.move('rpgg');
@@ -377,23 +377,64 @@ let rpgF = {};
 
 let humans = [];
 let has = [];
-let hasM = [...Tools.map(a => a.name), ...Equips.map(a => a.name)];
+let hasUid = 1;
+class Item {
+    constructor(key, idios = {}) {
+        this.uid = hasUid++;
+        this.key = key; // 定義キー "equip:weapon:木の棒" とか
+        this.qty = 1; //基本tool専用
+        this.forge = {...idios};
+    }
+    get data() { return Items.find(a => a.key == this.key); }
+    get name() { return this.data.name; }
+}
 
 rpgF.hasTekiou = () => {
-    has.sort((a, b) => hasM.indexOf(a) - hasM.indexOf(b));
+    const order = new Map(Items.map((a, i) => [a.key, i]));
+    has.sort((a, b) => order.get(a.key) - order.get(b.key));
 }
-rpgF.hasAdd = (name, n = 1) => {
-    console.log(`[has] hasに ${name} を${n}個追加しま〜す`);
-    for(let i=0; i<n; i++) has.push(name);
+rpgF.hasAdd = (key, n = 1, idios = {}) => {
+    let data = Items.find(a => a.key == key);
+    if(!data) return console.error(`[has] ${key} なんてものはないわよ`);
+
+    if(key.startsWith("tool:")){
+        let already = has.find(a => a.key == key);
+        if(already){
+            already.qty += n;
+            console.log(`[has] hasに ${key} を${n}個追加しま〜す`);
+        }
+        else{
+            let item = new Item(key, idios);
+            item.qty = n;
+            has.push(item);
+        }
+    }
+    else for(let i = 0; i < n; i++) has.push(new Item(key, idios));
+
     
     rpgF.hasTekiou();
 }
+rpgF.hasDec = (key, n = 1) => {
+    let data = Items.find(a => a.key == key);
+     if(!data) return console.error(`[has] ${key} なんてものはないわよ`);
+     if(key.startsWith("equip:")) return false; //だめ～～～～
+
+    let already = has.find(a => a.key == key);
+     if(!already) return false; //呼ばれたらおかしいわね
+    
+    already.qty -= n;
+    //0になっても消さない！uidのためにね
+
+    rpgF.hasTekiou();
+}
+
 rpgF.hasSet = (arr) => {
     // [[name, n], [name, n], ...]
     has = [];
     for(let v of arr){
-        let [name, n] = v;
-        rpgF.hasAdd(name, n);
+        let [key, n] = v;
+        console.log(`[has] ${key} を${n}個セットしま〜す`);
+        rpgF.hasAdd(key, n);
     }
 
     rpgF.hasTekiou();
@@ -1078,7 +1119,7 @@ async function attack(who, ares, voi, tri, aim, data = {}){
         //仮攻撃力・仮防御力の計算
         let atk = (atk0 + wepatk);
          if(tri != "cn") atker["pow"] += voi;
-         else atk += voi; //固定だったのかな？という。
+         else atk += voi, atker["pow"] = 100; //固定だったのかな？という。
         if(atk < 0) atk = 0; //流石に回復は意味わからん
         
         let def = (def0 + shldef);
@@ -1086,10 +1127,10 @@ async function attack(who, ares, voi, tri, aim, data = {}){
         console.log(`[attack] 仮攻撃力: ${atk}{${wepatk}} | 仮防御力: ${def}{${shldef}}`);
          
         //攻撃倍率の計算
-        atk *= (+atker.pow/100);
-        console.log(`[attack] 攻撃倍率: ${atker.pow}% -> ${atk}`);
-        def *= (+defer.she/100);
-        console.log(`[attack] 防御倍率: ${defer.she}% -> ${def}`);
+        atk *= (+atker["pow"]/100);
+        console.log(`[attack] 攻撃倍率: ${atker["pow"]}% -> ${atk}`);
+        def *= (+defer["she"]/100);
+        console.log(`[attack] 防御倍率: ${defer["she"]}% -> ${def}`);
 
         // 会心 | atker.crla -defer.crrs +dataのなんか（会心:）（会心固:） | hitで判定
         let cranus = atker.crla -defer.crrs;
@@ -1682,12 +1723,14 @@ rpgF.tool = async(who, i) => {
     let tool = findTool(name);
      if(!tool) return console.error(`${who.name}のtool[${i}]、${name}はガチ・存在しないらしいっす`);
 
-    if(!has.includes(name)) return tobiText(who.div, `${name} not enough`);
+    // if(!has.some(a => a.key == `tool:${name}`)) //持ってないということはあり得ないんだよな
+    let have = has.find(a => a.key == `tool:${name}`);
+    if(have.qty <= 0) return tobiText(who.div, `もうないです`);
 
-    selects(0);
-    // 対象選択は道具側のfuncの最初で行う
+    selects(0, {tool: 1});
     if(await tool.func(who)) return 1;
-    
+    rpgF.hasDec(`tool:${name}`);
+
     // なければ
     turnEnd(who);
     return 0;
@@ -1720,7 +1763,7 @@ async function Kfire(who){
 // 一旦割り込みは無し。ターン中に発動して、ターン消費なしっていうふうに。敵はなし
 // #endregion
 // #region turnとかbarとかactedとか
-function selects(arr = []) {
+function selects(arr = [], idios = {}) {
     if(arr == 0){
         selects([
             ["", 0],
@@ -1735,6 +1778,10 @@ function selects(arr = []) {
     for(let k=0; k<4; k++) {
         let youso = arr[k];
         bts[k].innerText = youso[0];
+        if(idios["tool"]){
+            let have = has.find(a => a.key == `tool:${youso[0]}`);
+            bts[k].innerText = `${youso[0]}(x${have?.qty??0})`;
+        }
          let wid = bts[k].offsetWidth;
          let nag = (wid/youso[0].length) *0.8
          bts[k].style.fontSize = `${Math.min(nag, 23)}px`;
@@ -2081,10 +2128,14 @@ rpgC.shoF.buy = (div, item) => {
         return 0;
     }
 
+    let genre = rpgC.shoC.genre;
+    let key = `${genre}:${item.name}`;
+    if(genre != "tool") key = `equip:${genre}:${item.name}`;
+
     //purchase
     rpgC.shoF.serif("thank");
     rimiF.dec(item.price);
-    rpgF.hasAdd(item.name);
+    rpgF.hasAdd(key);
     div.classList.add("bought"); //pp
 
     return false;
@@ -2976,6 +3027,11 @@ function start(){
     Style.tekiou();
     OBS.load();
 
+    Items.push(
+        ...Equips.map(a => ({ ...a, kind: "equip", key: `equip:${a.type}:${a.name}` })),
+        ...Tools.map(a => ({ ...a, kind: "tool", key: `tool:${a.name}` })),
+    );
+
     mainF.load();
      rpgF.speciaLoad();
     rpgC.shoF.tekiou();
@@ -2985,7 +3041,8 @@ function start(){
      phoC.uwubF.load();
      phoC.debugF.load();
 
-    rimiF.inc(255)
+    rimiF.inc(255);
+
 
     mainF.move('home');
 }
