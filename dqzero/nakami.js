@@ -565,32 +565,48 @@ rpgF.bagRender = (who) => {
     }
 
     // acts / mags / tools スロット
-    let learned = {
-        acts: [...new Set([...(who.data.acts ?? []), ...who.acts, ...((who.data.special?.acts ?? []).map(a => a.name))])],
-        mags: [...new Set([...(who.data.mags ?? []), ...who.mags])],
-        tool: [...new Set([...who.tool, ...has.filter(a => a.data?.kind == "tool" && 0 < a.qty).map(a => a.name)])],
+    // スロットを選んで、候補プールから「入れる方」を選ぶ（スロット同士の入れ替えではない）
+    // acts/mags候補: 要求lv(lv)に達した定義すべて。固有技(whose付き)はそのキャラだけ
+    // tool候補: 所持している道具(qty>0)すべて
+    let pool = {
+        acts: Acts.filter(a => !a.no && (!a.whose || a.whose == who.name))
+                  .map(a => ({ name: a.name, lv: a.lv ?? 1, mp: a.mp ?? 0 })),
+        mags: Mags.filter(a => !a.no)
+                  .map(a => ({ name: a.name, lv: a.lv ?? 1, mp: a.mp ?? 0 })),
+        tool: has.filter(a => a.data?.kind == "tool" && 0 < a.qty)
+                 .map(a => ({ name: a.name, qty: a.qty })),
     };
     let slotLabel = { acts: "行動スロット", mags: "魔法スロット", tool: "道具スロット" };
     for(let kind of ["acts", "mags", "tool"]){
-        mk("title", `${slotLabel[kind]}`, body);
+        mk("title", `${slotLabel[kind]}（スロットを選んで、下から入れる）`, body);
         let slots = mk("slots", null, body);
         for(let i = 0; i < 3; i++){
             let sel = rpgC.bagSel.kind == kind && rpgC.bagSel.i == i;
             let bt = mk("bt slot" + (sel ? " on" : ""), who[kind][i] ?? "（空）", slots);
             bt.addEventListener("click", () => { rpgC.bagSel = { kind, i }; again(); });
         }
+        let i = (rpgC.bagSel.kind == kind) ? rpgC.bagSel.i : 0;
         let list = mk("list", null, body);
-        for(let name of learned[kind]){
-            let qty = kind == "tool" ? ` x${has.find(a => a.key == `tool:${name}`)?.qty ?? 0}` : "";
-            let bt = mk("bt cand" + (who[kind].includes(name) ? " on" : ""), `${name}${qty}`, list);
+        if(pool[kind].length == 0) mk("none", "（候補がない）", list);
+        for(let cand of pool[kind]){
+            let name = cand.name;
+            let locked = kind != "tool" && who.lv < cand.lv; //要求lv未達
+            let already = who[kind].includes(name); //既にどこかのスロットにある（重複防止で選べない）
+            let label = name;
+            if(kind == "tool") label += ` x${cand.qty}`;
+            else label += `（Lv.${cand.lv}${cand.mp ? ` MP${cand.mp}` : ""}）`;
+            let bt = mk("bt cand" + (already ? " on" : "") + (locked ? " off" : ""), label, list);
+            if(locked || already) continue;
             bt.addEventListener("click", () => {
-                let i = (rpgC.bagSel.kind == kind) ? rpgC.bagSel.i : 0;
-                let j = who[kind].indexOf(name);
-                if(j == i) return;
-                if(j != -1) who[kind][j] = who[kind][i]; //既に別のスロットにあれば入れ替え（重複防止）
                 who[kind][i] = name;
                 again();
             });
+        }
+        // 空にする（actsは最後の1つは空にできない。戦闘で詰むため）
+        let filled = who[kind].filter(a => a).length;
+        if(who[kind][i] && !(kind == "acts" && filled <= 1)){
+            let bt = mk("bt cand", "（空にする）", list);
+            bt.addEventListener("click", () => { who[kind][i] = null; again(); });
         }
     }
 
@@ -680,7 +696,7 @@ rpgF.speciaLoad = () => {
         
         if(chara.special.acts){
             for(let act of chara.special.acts){
-                act.whose = act.name;
+                act.whose = chara.name;
                 Acts.push(act);
             }
         }
@@ -1898,7 +1914,7 @@ rpgF.tool = async(who, i) => {
 
     // if(!has.some(a => a.key == `tool:${name}`)) //持ってないということはあり得ないんだよな
     let have = has.find(a => a.key == `tool:${name}`);
-    if(have.qty <= 0) return tobiText(who.div, `もうないです`);
+    if(!have || have.qty <= 0) return tobiText(who.div, `もうないです`);
 
     selects(0, {tool: 1});
     if(await tool.func(who)) return 1;
@@ -1974,7 +1990,7 @@ function selects(arr = [], idios = {}) {
 async function turnPlayer(who){
     // console.log(who);
     const makeMenu = (type) => [ //who.acts[0].data.jpnm
-        ...[0,1,2].map(i => [who[type][i], () => rpgF[type](who, i)]),
+        ...[0,1,2].map(i => [who[type][i] ?? "（空）", () => { if(who[type][i]) rpgF[type](who, i); }]),
         ["back", () => turnPlayer(who)]
     ];
 
