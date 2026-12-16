@@ -2203,7 +2203,7 @@ input[type="range"].slider::-webkit-slider-thumb:hover{
         padding: 4px 0;
         & .label{ width: 52px; font-weight: bold; }
         & .now{ width: 110px; }
-        & .list{ display: flex; flex-wrap: wrap; gap: 6px; }
+        & .list{ display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: scroll;}
         & .none{ opacity: 0.5; }
     }
     & .slots, & .list{ display: flex; flex-wrap: wrap; gap: 6px; }
