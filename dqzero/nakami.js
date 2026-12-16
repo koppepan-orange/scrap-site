@@ -578,7 +578,7 @@ rpgF.bagRender = (who) => {
     };
     let slotLabel = { acts: "行動スロット", mags: "魔法スロット", tool: "道具スロット" };
     for(let kind of ["acts", "mags", "tool"]){
-        mk("title", `${slotLabel[kind]}（スロットを選んで、下から入れる）`, body);
+        mk("title", `${slotLabel[kind]}`, body);
         let slots = mk("slots", null, body);
         for(let i = 0; i < 3; i++){
             let sel = rpgC.bagSel.kind == kind && rpgC.bagSel.i == i;
@@ -590,13 +590,13 @@ rpgF.bagRender = (who) => {
         if(pool[kind].length == 0) mk("none", "（候補がない）", list);
         for(let cand of pool[kind]){
             let name = cand.name;
-            let locked = kind != "tool" && who.lv < cand.lv; //要求lv未達
+            if(kind != "tool" && who.lv < cand.lv) continue;
             let already = who[kind].includes(name); //既にどこかのスロットにある（重複防止で選べない）
             let label = name;
             if(kind == "tool") label += ` x${cand.qty}`;
             else label += `（Lv.${cand.lv}${cand.mp ? ` MP${cand.mp}` : ""}）`;
-            let bt = mk("bt cand" + (already ? " on" : "") + (locked ? " off" : ""), label, list);
-            if(locked || already) continue;
+            let bt = mk("bt cand" + (already ? " on" : ""), label, list);
+            if(already) continue;
             bt.addEventListener("click", () => {
                 who[kind][i] = name;
                 again();
