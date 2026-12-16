@@ -440,6 +440,176 @@ rpgF.hasSet = (arr) => {
     rpgF.hasTekiou();
 }
 
+
+// #region カバン（装備・ステ振り・スロット入れ替え）
+rpgC.bagD = rpgD.querySelector(".bag");
+rpgC.bagBodyD = rpgD.querySelector(".bag .bagbody");
+rpgC.bagBtD = rpgD.querySelector(".map .bagbt");
+rpgC.bagSel = { kind: "acts", i: 0 }; //スロット入れ替えの選択中
+
+rpgC.statGain = { //ステ振り1ポイントの上昇量
+    maxhp: 10, maxmp: 10, maxkp: 10, //最大系
+    atk: 5, def: 5, matk: 5, mdef: 5, cut: 5, //攻撃・防御系
+    crdm: 10, //会心威力(%)
+    crla: 2, crrs: 2, aim: 2, dod: 2, //率系
+    spd: 1, //速度
+};
+rpgC.statLabel = {
+    maxhp: "最大HP", atk: "攻撃", def: "防御", matk: "魔攻", mdef: "魔防",
+    crla: "会心率", crdm: "会心威力", crrs: "会心耐性", cut: "軽減",
+    aim: "命中", dod: "回避", spd: "速度", maxmp: "最大MP", maxkp: "最大KP",
+};
+rpgC.equipTypes = ["weapon", "shield", "ear", "neck", "tank"];
+rpgC.equipLabel = { weapon: "武器", shield: "盾", ear: "耳", neck: "首", tank: "タンク" };
+
+// 装備中uid -> 定義。無ければ「なし」
+rpgF.equipData = (who, type) => {
+    let uid = who?.equips?.[type];
+    let item = has.find(a => a.uid == uid);
+    if(item && item.data?.kind == "equip" && item.data.type == type) return item.data;
+    return findEquips("なし", type) || { name: "なし", type, tri: "all", atk: 0, def: 0 };
+};
+rpgF.equipSet = (who, type, uid) => {
+    if(!who.equips) who.equips = {};
+    if(uid == null){ delete who.equips[type]; return 1; }
+    let item = has.find(a => a.uid == uid);
+    if(!item || item.data?.kind != "equip" || item.data.type != type) return 0;
+    for(let t of rpgC.equipTypes) if(who.equips[t] == uid) delete who.equips[t]; //同じ個体の二重装着防止
+    who.equips[type] = uid;
+    return 1;
+};
+
+rpgF.expNeed = (lv) => 20 * lv; //次のLvまで
+rpgF.gainExp = (who, n) => {
+    who.exp = (who.exp ?? 0) + n;
+    let ups = 0;
+    while(rpgF.expNeed(who.lv) <= who.exp){
+        who.exp -= rpgF.expNeed(who.lv);
+        who.lv += 1;
+        who.pts = (who.pts ?? 0) + 3;
+        ups += 1;
+    }
+    return ups;
+};
+
+rpgF.statUp = (who, name) => {
+    let gain = rpgC.statGain[name];
+    if(!gain || typeof who[name] != "number") return 0;
+    if((who.pts ?? 0) <= 0) return 0;
+    who.pts -= 1;
+    who[name] += gain;
+    // 最大系を上げても現在HP/MP/KPは据え置き（満タン回復しない）
+    return 1;
+};
+
+rpgF.bagOpen = () => {
+    if(!rpgC.mapD.classList.contains("show")) return 0; //マップ表示中だけ
+    let who = cm("player", 0);
+    if(!who) return 0;
+    rpgF.bagRender(who);
+    rpgC.bagD.classList.add("show");
+    return 1;
+};
+rpgF.bagClose = () => {
+    rpgC.bagD.classList.remove("show");
+    tekiou();
+};
+rpgC.bagBtD.addEventListener("click", () => rpgF.bagOpen());
+
+rpgF.bagRender = (who) => {
+    let body = rpgC.bagBodyD;
+    body.innerHTML = "";
+    let mk = (cls, text, parent) => {
+        let d = El("div", cls);
+        if(text != null) d.textContent = text;
+        if(parent) parent.appendChild(d);
+        return d;
+    };
+    let again = () => rpgF.bagRender(who);
+
+    // ヘッダー
+    let head = mk("baghead", null, body);
+    mk("name", `${who.data.jpnm ?? who.name}`, head);
+    mk("lv", `Lv.${who.lv}　exp ${who.exp}/${rpgF.expNeed(who.lv)}　ステ振りポイント: ${who.pts ?? 0}`, head);
+    mk("now", `HP ${Math.round(who.hp)}/${who.maxhp}　MP ${Math.round(who.mp)}/${who.maxmp}　KP ${Math.round(who.kp)}/${who.maxkp}`, head);
+    let close = mk("bt close", "閉じる", head);
+    close.addEventListener("click", () => rpgF.bagClose());
+
+    // ステータス＋ステ振り
+    mk("bagtitle", "ステータス（+で1ポイント振る）", body);
+    let stats = mk("bagstats", null, body);
+    for(let stat of Stats){
+        let name = stat.name;
+        let row = mk("row", null, stats);
+        mk("label", rpgC.statLabel[name] ?? name, row);
+        mk("val", `${who[name]}`, row);
+        let gain = rpgC.statGain[name];
+        let bt = mk("bt up", gain ? `+${gain}` : "-", row);
+        if(!gain || typeof who[name] != "number" || (who.pts ?? 0) <= 0) bt.classList.add("off");
+        else bt.addEventListener("click", () => { if(rpgF.statUp(who, name)) again(); });
+    }
+
+    // 装備5箇所
+    mk("bagtitle", "装備", body);
+    let equips = mk("bagequips", null, body);
+    for(let type of rpgC.equipTypes){
+        let row = mk("row", null, equips);
+        mk("label", rpgC.equipLabel[type], row);
+        let nowUid = who.equips?.[type];
+        let nowItem = has.find(a => a.uid == nowUid);
+        mk("now", nowItem ? nowItem.name : "なし", row);
+        let list = mk("list", null, row);
+        let cand = has.filter(a => a.data?.kind == "equip" && a.data.type == type && a.name != "なし");
+        if(cand.length == 0) mk("none", "（持ってない）", list);
+        for(let item of cand){
+            let bt = mk("bt cand" + (item.uid == nowUid ? " on" : ""), `${item.name}（攻${item.data.atk ?? 0}/防${item.data.def ?? 0}）`, list);
+            bt.addEventListener("click", () => { rpgF.equipSet(who, type, item.uid); again(); });
+        }
+        if(nowItem){
+            let off = mk("bt offbt", "外す", list);
+            off.addEventListener("click", () => { rpgF.equipSet(who, type, null); again(); });
+        }
+    }
+
+    // acts / mags / tools スロット
+    let learned = {
+        acts: [...new Set([...(who.data.acts ?? []), ...who.acts, ...((who.data.special?.acts ?? []).map(a => a.name))])],
+        mags: [...new Set([...(who.data.mags ?? []), ...who.mags])],
+        tool: [...new Set([...who.tool, ...has.filter(a => a.data?.kind == "tool" && 0 < a.qty).map(a => a.name)])],
+    };
+    let slotLabel = { acts: "行動スロット", mags: "魔法スロット", tool: "道具スロット" };
+    for(let kind of ["acts", "mags", "tool"]){
+        mk("bagtitle", `${slotLabel[kind]}（スロットを選んでから下を押すと入れ替え）`, body);
+        let slots = mk("bagslots", null, body);
+        for(let i = 0; i < 3; i++){
+            let sel = rpgC.bagSel.kind == kind && rpgC.bagSel.i == i;
+            let bt = mk("bt slot" + (sel ? " on" : ""), who[kind][i] ?? "（空）", slots);
+            bt.addEventListener("click", () => { rpgC.bagSel = { kind, i }; again(); });
+        }
+        let list = mk("baglist", null, body);
+        for(let name of learned[kind]){
+            let qty = kind == "tool" ? ` x${has.find(a => a.key == `tool:${name}`)?.qty ?? 0}` : "";
+            let bt = mk("bt cand" + (who[kind].includes(name) ? " on" : ""), `${name}${qty}`, list);
+            bt.addEventListener("click", () => {
+                let i = (rpgC.bagSel.kind == kind) ? rpgC.bagSel.i : 0;
+                let j = who[kind].indexOf(name);
+                if(j == i) return;
+                if(j != -1) who[kind][j] = who[kind][i]; //既に別のスロットにあれば入れ替え（重複防止）
+                who[kind][i] = name;
+                again();
+            });
+        }
+    }
+
+    // 所持道具
+    mk("bagtitle", "所持道具", body);
+    let tools = mk("bagtools", null, body);
+    let have = has.filter(a => a.data?.kind == "tool" && 0 < a.qty);
+    if(have.length == 0) mk("none", "（何も持ってない）", tools);
+    for(let item of have) mk("row", `${item.name} x${item.qty}`, tools);
+};
+// #endregion カバン
+
 function tekiou(){
     rpgC.turnD.textContent = rpgC.turn;
 
@@ -603,6 +773,7 @@ class Human {
         if(cam == 'player'){
             this.lv = 1;
             this.exp = 0;
+            this.pts = 3; //ステ振りポイント(初期3、Lvアップで+3)
             this.attr = [];
             this.equips = {};
             
@@ -807,6 +978,7 @@ rpgF.mapBack = (code = 0) => {
 function encount(){
     // reset
     rpgC.turn = 0;
+    rpgC.expPool = 0;
 
     let enemiesD = rpgC.sesD["enemie"];
      enemiesD.innerHTML = "";
@@ -1067,10 +1239,8 @@ async function attack(who, ares, voi, tri, aim, data = {}){
         else if(atare < 30) console.log(`命中..ぇ？？命中率:${atare}%だかんね？？？？`)
         
         let wepatk = 0, shldef = 0;
-        let weapon = atker.weapon?.name ?? "なし";
-         let weaponD = findEquips(weapon, "weapon");
-        let shield = defer.shield?.name ?? "なし";
-         let shieldD = findEquips(shield, "shield");
+        let weaponD = rpgF.equipData(atker, "weapon");
+         let shieldD = rpgF.equipData(defer, "shield");
         if(matchTri(tri, weaponD.tri)) wepatk = weaponD.atk;
         if(matchTri(tri, shieldD.tri)) shldef = shieldD.def;
         // console.log(wepatk, shldef)
@@ -1082,8 +1252,7 @@ async function attack(who, ares, voi, tri, aim, data = {}){
         for(let whi0 of Object.keys(nisha)){
             let whi = nisha[whi0];
             for(let type of eqlist){
-                let name = whi[type] ?? "なし";
-                 let data = findEquips(name, type);
+                let data = rpgF.equipData(whi, type);
                 
                 if(matchTri(tri, data.tri)){
                     wepatk += data.atk;
@@ -1311,7 +1480,9 @@ async function damage(who, are, dmg, tri, data={}){
 // sm45970682 | sm43363556
 
 async function dead(who, are){
+    if(!are.joutie) return 0;
     are.joutie = 0;
+    if(are.cam == "enemie") rpgC.expPool = (rpgC.expPool ?? 0) + 8 + are.lv * 4;
 
     let cam = who.cam;
     if(who == are) cam = fl(cam, ["player", "enemie"]);
@@ -1337,6 +1508,15 @@ async function win(cam){
         homC.started = 0;
     }
     if(cam == "player"){
+        let pool = rpgC.expPool ?? 0;
+        rpgC.expPool = 0;
+        if(0 < pool){
+            for(let p of cm("player")){
+                let ups = rpgF.gainExp(p, pool);
+                await logText(`${p.data.jpnm ?? p.name} は ${pool} exp を手に入れた！`);
+                if(0 < ups) await logText(`Lv.${p.lv} になった！ ステ振りポイント +${ups * 3}（カバンから振れるよ）`);
+            }
+        }
         rpgF.mapBack();
     }
     return 1;
