@@ -101,6 +101,7 @@ const Fonts = [
     {src:'cube12', type:'ttf'},
     {src:"craft", type:"otf "},
     {src:"nyashi", type:"ttf "},
+    {src:"kaisoutai", type:"ttf "},
 ];
 
 const Images = {
@@ -253,23 +254,28 @@ const Stats = [
     {
         name:"maxhp",
         bas:100,
+        gain:10,
     },
     
     {
         name:"atk",
         bas:10,
+        gain:5,
     },
     {
         name:"def",
         bas:0,
+        gain:5,
     },
     {
         name:"matk",
         bas:10,
+        gain:5,
     },
     {
         name:"mdef",
-        bas:10,
+        bas:0,
+        gain:5,
     },
     // 間接攻撃力も昔はあったけど、それは0にした。防御力のみ計算で、攻撃力は武器攻撃力に完全依存する形へ
 
@@ -277,51 +283,54 @@ const Stats = [
         name:"crla",
         desc:"crit-rate",
         bas:3,
+        gain:2
     },
     {
         name:"crdm",
         desc:"crit-damage",
         bas:150,
+        gain:10,
     },
     {
         name:"crrs",
         desc:"crit-resist",
         bas:0,
+        gain:2,
     },
 
-    {
-        name:"cut",
-        desc:"atk-defの計算をしたのち、最後にdmgから引かれる値です",
-        bas:0,
-    },
 
     {
         name:"aim",
         desc:"命中率ではなく、命中しやすい率。命中率に加算される値",
         bas:0,
+        gain:2,
     },
     {
         name:"dod",
         desc:"回避率。判定時はhit(aim-dod)をする",
         bas:0,
+        gain:2,
     },
 
     {
         name:"spd",
         desc:"行動順。ターン開始時、spdの高い順に行動する",
         bas:50,
+        gain:1,
     },
 
     {
         name:"maxmp",
         desc:"魔素タンクの残量。え、ずっと最大値の人がいる？？それは...な、なんだろねー......", //魔人間です。希少だし[王都]アトモスフィアでは迫害対象
         bas:0, //ふつうは持ってないので
+        gain:10,
     },
 
     {
         name:"maxkp",
         desc:"kpの最大値です",
         bas:100,
+        gain:0
         // 「これを下げる」効果も作りたいねぇ...その場合「余剰分のkpはcutに変換される」とかもつけてあげんとか ...待てよ、それ効果切れたら上がるよな？その場合「溜まってない」ことになる...っし、maxを上げる処理をしたら、その分kpも上がるようにしちゃおうか ゆるゆるでいこう
     }
 ]

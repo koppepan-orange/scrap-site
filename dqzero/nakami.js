@@ -443,17 +443,9 @@ rpgF.hasSet = (arr) => {
 
 // #region カバン（装備・ステ振り・スロット入れ替え）
 rpgC.bagD = rpgD.querySelector(".bag");
-rpgC.bagBodyD = rpgD.querySelector(".bag .bagbody");
 rpgC.bagBtD = rpgD.querySelector(".map .bagbt");
 rpgC.bagSel = { kind: "acts", i: 0 }; //スロット入れ替えの選択中
 
-rpgC.statGain = { //ステ振り1ポイントの上昇量
-    maxhp: 10, maxmp: 10, maxkp: 10, //最大系
-    atk: 5, def: 5, matk: 5, mdef: 5, cut: 5, //攻撃・防御系
-    crdm: 10, //会心威力(%)
-    crla: 2, crrs: 2, aim: 2, dod: 2, //率系
-    spd: 1, //速度
-};
 rpgC.statLabel = {
     maxhp: "最大HP", atk: "攻撃", def: "防御", matk: "魔攻", mdef: "魔防",
     crla: "会心率", crdm: "会心威力", crrs: "会心耐性", cut: "軽減",
@@ -493,7 +485,8 @@ rpgF.gainExp = (who, n) => {
 };
 
 rpgF.statUp = (who, name) => {
-    let gain = rpgC.statGain[name];
+    console.log(name)
+    let gain = Stats.find(a => a.name == name)?.gain ?? 0;
     if(!gain || typeof who[name] != "number") return 0;
     if((who.pts ?? 0) <= 0) return 0;
     who.pts -= 1;
@@ -517,7 +510,7 @@ rpgF.bagClose = () => {
 rpgC.bagBtD.addEventListener("click", () => rpgF.bagOpen());
 
 rpgF.bagRender = (who) => {
-    let body = rpgC.bagBodyD;
+    let body = rpgC.bagD;
     body.innerHTML = "";
     let mk = (cls, text, parent) => {
         let d = El("div", cls);
@@ -528,7 +521,7 @@ rpgF.bagRender = (who) => {
     let again = () => rpgF.bagRender(who);
 
     // ヘッダー
-    let head = mk("baghead", null, body);
+    let head = mk("head", null, body);
     mk("name", `${who.data.jpnm ?? who.name}`, head);
     mk("lv", `Lv.${who.lv}　exp ${who.exp}/${rpgF.expNeed(who.lv)}　ステ振りポイント: ${who.pts ?? 0}`, head);
     mk("now", `HP ${Math.round(who.hp)}/${who.maxhp}　MP ${Math.round(who.mp)}/${who.maxmp}　KP ${Math.round(who.kp)}/${who.maxkp}`, head);
@@ -536,22 +529,22 @@ rpgF.bagRender = (who) => {
     close.addEventListener("click", () => rpgF.bagClose());
 
     // ステータス＋ステ振り
-    mk("bagtitle", "ステータス（+で1ポイント振る）", body);
-    let stats = mk("bagstats", null, body);
+    mk("title", "ステータス（+で1ポイント振る）", body);
+    let stats = mk("stats", null, body);
     for(let stat of Stats){
         let name = stat.name;
         let row = mk("row", null, stats);
-        mk("label", rpgC.statLabel[name] ?? name, row);
+        mk("label", stat.jpnm ?? name, row);
         mk("val", `${who[name]}`, row);
-        let gain = rpgC.statGain[name];
-        let bt = mk("bt up", gain ? `+${gain}` : "-", row);
+        let gain = stat.gain;
+        let bt = mk("bt up", "＋", row);
         if(!gain || typeof who[name] != "number" || (who.pts ?? 0) <= 0) bt.classList.add("off");
         else bt.addEventListener("click", () => { if(rpgF.statUp(who, name)) again(); });
     }
 
     // 装備5箇所
-    mk("bagtitle", "装備", body);
-    let equips = mk("bagequips", null, body);
+    mk("title", "装備", body);
+    let equips = mk("equips", null, body);
     for(let type of rpgC.equipTypes){
         let row = mk("row", null, equips);
         mk("label", rpgC.equipLabel[type], row);
@@ -579,14 +572,14 @@ rpgF.bagRender = (who) => {
     };
     let slotLabel = { acts: "行動スロット", mags: "魔法スロット", tool: "道具スロット" };
     for(let kind of ["acts", "mags", "tool"]){
-        mk("bagtitle", `${slotLabel[kind]}（スロットを選んでから下を押すと入れ替え）`, body);
-        let slots = mk("bagslots", null, body);
+        mk("title", `${slotLabel[kind]}`, body);
+        let slots = mk("slots", null, body);
         for(let i = 0; i < 3; i++){
             let sel = rpgC.bagSel.kind == kind && rpgC.bagSel.i == i;
             let bt = mk("bt slot" + (sel ? " on" : ""), who[kind][i] ?? "（空）", slots);
             bt.addEventListener("click", () => { rpgC.bagSel = { kind, i }; again(); });
         }
-        let list = mk("baglist", null, body);
+        let list = mk("list", null, body);
         for(let name of learned[kind]){
             let qty = kind == "tool" ? ` x${has.find(a => a.key == `tool:${name}`)?.qty ?? 0}` : "";
             let bt = mk("bt cand" + (who[kind].includes(name) ? " on" : ""), `${name}${qty}`, list);
@@ -602,8 +595,8 @@ rpgF.bagRender = (who) => {
     }
 
     // 所持道具
-    mk("bagtitle", "所持道具", body);
-    let tools = mk("bagtools", null, body);
+    mk("title", "所持道具", body);
+    let tools = mk("tools", null, body);
     let have = has.filter(a => a.data?.kind == "tool" && 0 < a.qty);
     if(have.length == 0) mk("none", "（何も持ってない）", tools);
     for(let item of have) mk("row", `${item.name} x${item.qty}`, tools);
