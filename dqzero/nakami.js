@@ -345,8 +345,9 @@ rpgC.Events = [
         p:18,
         desc:"アイテムとかを買えます",
         func:async()=>{
-            encount();
-            
+            let arr = ["tool", "weapon", "shield"];
+            rpgC.shoF.change(arraySelect(arr));
+            rpgC.shoF.enter();
         }
     },
     {
@@ -1001,9 +1002,14 @@ async function attack(who, ares, voi, tri, aim, data = {}){
 
         data["are"] = are;
         
+        let atker = copy(who); //atk+add * power + wepatk
+         atker["pow"] = 0;
+        let defer = copy(are); //def * shell + cut + shldef
+         defer["she"] = 100;
+
         // attack_pre
-        data["who"] = who;
-        data["are"] = are;
+        data["who"] = atker;
+        data["are"] = defer;
         if(await wuzzat("attack_pre", data, (res) => {
             tekiou();
             if(res == 1) return 1;
@@ -1011,16 +1017,13 @@ async function attack(who, ares, voi, tri, aim, data = {}){
 
         // 攻撃側の aim と 防御側の dod を加味して最終命中率をだす
         let atare = (aim+who.aim) - are.dod;
-        // console.log(`命中率:${atare}%だかんね？？？？`)
         if(!hit(atare)){
             console.log(`[attack] ${who.name}の攻撃は外れた！(最終命中率: ${atare}%)`);
             tobiText(are.div, "miss", {back: "#b2b2b2"});
             await delay(500);
             continue;
         }
-
-        let atker = copy(who); //atk+add * power + wepatk
-        let defer = copy(are); //def * shell + cut + shldef
+        else if(atare < 30) console.log(`命中..ぇ？？命中率:${atare}%だかんね？？？？`)
         
         let wepatk = 0, shldef = 0;
         let weapon = atker.weapon?.name ?? "なし";
@@ -1031,9 +1034,9 @@ async function attack(who, ares, voi, tri, aim, data = {}){
         if(matchTri(tri, shieldD.tri)) shldef = shieldD.def;
         // console.log(wepatk, shldef)
 
-        let nisha = { //二者択一 似せたクイズ ダイバーシティに大抜擢 文学的なブーバキキ
-            atker, defer
-        };
+
+        //装備品による武器攻撃力・盾守備力の計算、その他効果も
+        const nisha = {atker, defer};
         let eqlist = ["ear", "neck", "tank"];
         for(let whi0 of Object.keys(nisha)){
             let whi = nisha[whi0];
@@ -1052,7 +1055,7 @@ async function attack(who, ares, voi, tri, aim, data = {}){
             } 
         }
 
-            
+        //enum tri: "ph" | "mg" | "cn"
         let atk0, def0;
         switch(tri){
         case "ph":
@@ -1068,18 +1071,27 @@ async function attack(who, ares, voi, tri, aim, data = {}){
         case "cn":
             //間接
             atk0 = 0; //...武器依存すぎないか？という理由での0
-            def0 = defer["def"];
+            def0 = 0;
             break;
         }
         
-        let atk = (atk0 * atker.pow/100 + wepatk);
-         atk *= (voi/100);
-         if(atk < 0) atk = 0; //流石に回復は意味わからん
-        let def = (def0 * defer.she/100 + shldef);
+        //仮攻撃力・仮防御力の計算
+        let atk = (atk0 + wepatk);
+         if(tri != "cn") atker["pow"] += voi;
+         else atk += voi; //固定だったのかな？という。
+        if(atk < 0) atk = 0; //流石に回復は意味わからん
+        
+        let def = (def0 + shldef);
          if(def < 0) def = 0; //流石に攻撃力強化は意味わからん
+        console.log(`[attack] 仮攻撃力: ${atk}{${wepatk}} | 仮防御力: ${def}{${shldef}}`);
+         
+        //攻撃倍率の計算
+        atk *= (+atker.pow/100);
+        console.log(`[attack] 攻撃倍率: ${atker.pow}% -> ${atk}`);
+        def *= (+defer.she/100);
+        console.log(`[attack] 防御倍率: ${defer.she}% -> ${def}`);
 
-
-        // crit | atker.crla -defer.crrs +dataのなんか（会心:）（会心固:） | hitで判定
+        // 会心 | atker.crla -defer.crrs +dataのなんか（会心:）（会心固:） | hitで判定
         let cranus = atker.crla -defer.crrs;
         jump:{
             if(data["会心確定"]){
@@ -1104,18 +1116,13 @@ async function attack(who, ares, voi, tri, aim, data = {}){
         }
         if(hit(cranus)){
             console.log(`[attack] 会心の一撃発生！dmgが${atker.crdm}%になりました！ (最終会心率: ${cranus})`);
-            data["会心発生"] = 1;
+            data["会心発生"] = true;
             atk *= (+atker.crdm/100);
             // 防御無視はなくしました。
         }
 
         // さあ
-        // console.log(atk, def)
         let dmg = Math.ceil(Math.max(atk-def , 1));
-        
-        let add = atker["add"];
-        let cut = defer["cut"];
-         if(typeof cut == "string" && cut.endsWith("%")) cut = dmg*(cut/100);
 
         data["dmg"] = dmg;
         
@@ -1223,8 +1230,7 @@ async function damage(who, are, dmg, tri, data={}){
     }
 
     // 一旦雑に
-    dmg = Math.ceil(dmg);
-    tobiText(are.div, dmg, {back, mode});
+    dmg = Math.ceil(dmg);tobiText(are.div, dmg, {back, mode});
     
     let atae = dmg;
     are.hp -= naguru(atae);
@@ -1953,9 +1959,11 @@ rpgC.shoC = {
          dialog: rpgC.shoD.querySelector(".seller .dialog"),
         grid: rpgC.shoD.querySelector(".grid"),
         reload: rpgC.shoD.querySelector(".bt.reload"),
-        buy: rpgC.shoD.querySelector(".bt.cow"),
+        return: rpgC.shoD.querySelector(".bt.return"),
     },
     num:8,
+    need: 10,
+     needBy: (a) => a*2, //計算
     items: [],
     genre: "null", //ジャンル
 
@@ -1981,7 +1989,23 @@ rpgC.shoF.serif = (type) => {
     rpgC.shoC.seller.dias[type] += 1;
 }
 
-rpgC.shoF.reload = () => {
+rpgC.shoF.tekiou = () => {
+    let rimi = rpgC.shoC.Ds["reload"].querySelector(".num");
+    rimi.textContent = `Ɍ${rpgC.shoC.need}`;
+}
+rpgC.shoF.reload = (code = 0) => {
+    if(code == 1){
+        // これは「ボタンを押されたとき」のリロード。つまり補充
+        if(rimi < rpgC.shoC.need){
+            rpgC.shoF.serif("money");
+            return 0;
+        }
+        rimiF.dec(rpgC.shoC.need);
+
+        rpgC.shoC.need = rpgC.shoC.needBy(rpgC.shoC.need); //増やす
+        rpgC.shoF.tekiou();
+    }
+
     rpgC.shoC.Ds.grid.innerHTML = "";
     rpgC.shoC.items.length = 0;
 
@@ -2041,6 +2065,8 @@ rpgC.shoF.reload = () => {
     }
     return false;
 }
+rpgC.shoC.Ds["reload"].addEventListener("click", () => rpgC.shoF.reload(1));
+
 rpgC.shoF.change = (genre) => {
     rpgC.shoC.genre = genre;
     rpgC.shoF.reload();
@@ -2067,7 +2093,14 @@ rpgC.shoF.buy = (div, item) => {
 rpgC.shoF.enter = () => {
     rpgC.shoD.classList.add("on");
     rpgC.shoF.reload();
+    rpgC.shoF.serif("greet");
 }
+rpgC.shoF.leave = () => {
+    if(!rpgC.shoD.classList.contains("on")) return 0;
+    rpgC.shoD.classList.remove("on");
+    rpgF.mapBack(); // 戦闘勝利時と同じく、1マス進んでマップ表示に戻る
+}
+rpgC.shoC.Ds["return"].addEventListener("click", rpgC.shoF.leave);
 // #endregion
 
 
@@ -2945,6 +2978,7 @@ function start(){
 
     mainF.load();
      rpgF.speciaLoad();
+    rpgC.shoF.tekiou();
     homF.load();
     gamF.load();
     phoF.load();

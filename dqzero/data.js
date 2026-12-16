@@ -104,7 +104,7 @@ const Fonts = [
 ];
 
 const Images = {
-    systems:["error",'select','circle','mush','mush_high','phone','star1','star1_pre','star2','star2_pre','star3','star3_pre','dungeon', "heart", "heart_blank"],
+    systems:["error",'select','circle','mush','mush_high','phone','star1','star1_pre','star2','star2_pre','star3','star3_pre','dungeon', "heart", "heart_blank", "seller"],
     apps:["map", "amon", "error", "err0r", "uwub"],
     rogues:["none", "enemy", "enemy_high", "boss", "station", "shop", "event", "campfire"],
 }
@@ -358,16 +358,11 @@ const Buffs = [
         type: "turn",
         gb:" g",
         efs:{
-            "fanfare":{
+            "attack_pre":{
                 func:async(who, are, data, buff) => {
-                    are.pow += 20;
+                    who.pow += 20;
                 }
             },
-            "lastword":{
-                func:async(who, are, data, buff) => {
-                    are.pow -= 20;
-                }
-            }
         }
     },
     {
@@ -376,14 +371,9 @@ const Buffs = [
         type: "turn",
         gb:" g",
         efs:{
-            "fanfare":{
+            "attack_pre":{
                 func:async(who, are, data, buff) => {
-                    are.pow += 40;
-                }
-            },
-            "lastword":{
-                func:async(who, are, data, buff) => {
-                    are.pow -= 40;
+                    who.pow += 40;
                 }
             }
         }
@@ -394,16 +384,11 @@ const Buffs = [
         type: "turn",
         gb:" g",
         efs:{
-            "fanfare":{
+            "attack_pre":{
                 func:async(who, are, data, buff) => {
-                    are.she += 20;
+                    are.she += 20; //areはdefer
                 }
             },
-            "lastword":{
-                func:async(who, are, data, buff) => {
-                    are.she -= 20;
-                }
-            }
         }
     },
     {
@@ -412,16 +397,11 @@ const Buffs = [
         type: "turn",
         gb:" g",
         efs:{
-            "fanfare":{
+            "attack_pre":{
                 func:async(who, are, data, buff) => {
                     are.she += 40;
                 }
             },
-            "lastword":{
-                func:async(who, are, data, buff) => {
-                    are.she -= 40;
-                }
-            }
         }
     },
 
@@ -2659,11 +2639,11 @@ const Tools = [
     {
         name:'アスピリン',
         price:20,
-        desc:'味方単体の体力を20%回復',
+        desc:'味方単体の体力を固定20回復',
         flav:'おや、頭が痛いって？頭痛に効くのはアスピリン！',
         func:async function(who){
             let are = await selectSyudou(1);
-            if(await heal(who, are, "20%")) return 1;
+            if(await heal(who, are, 20)) return 1;
             who.saved["used_アスピリン"]
             return 0;
         }
@@ -2726,7 +2706,9 @@ const Tools = [
         flav:'では、ナイフの錆にしてあげましょう',
         func:async function(who){
             let are = await selectSyudou(1);
-            if(await attack(who,are,"10%",'cn',["%!maxhp",'固定'])) return 1;
+            let dmg = Math.floor(are[0].hp*0.40);
+            if(rpgC.bossnow) dmg = Math.floor(are[0].hp*0.20);
+            if(await attack(who, are, dmg, "cn", 50)) return 1;
             return 0;
         }
     },
